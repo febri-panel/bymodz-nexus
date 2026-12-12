@@ -3,8 +3,11 @@ import { getVisibleMessages, normalizeSession } from '../branches.js'
 import { describeReply } from '../describe.js'
 import { hasReplyContent } from '../reply.js'
 import type { AssistantMessage, Message, ReplyBlock, Session, UserMessage } from '../types.js'
+import type { SessionTavern } from '../../tavern/types.js'
 import { fail } from './errors.js'
 import type {
+  ArchivedSwipes,
+  ArchivedTavern,
   ChatMessage,
   ChatMessageStatus,
   FileEntry,
@@ -124,6 +127,15 @@ const toolFragment = (tool: ServerToolUseBlock, result: ReplyBlock | undefined):
  */
 const assistantFragments = (message: AssistantMessage): Fragment[] => {
   const { blocks } = message
+  // issue #22：多候选回复以当前选中的候选为准写出正文。
+  // 界面显示的正文读的是文本块，swipeIndex 只决定「第几个」；两者不一致时归档以选中的为准，
+  // 保证导入后正文与候选下标对得上。没有候选时保持原样。
+  const selectedSwipe =
+    message.swipes && message.swipes.length > 1
+      ? message.swipes[swipeIndexOf(message)]
+      : undefined
+  // 只替换第一个正文段：候选是一整条回复，后面的文本段（如工具步骤之间的说明）保持原样。
+  let replacedBody = selectedSwipe === undefined
   const results = new Map<string, ReplyBlock>()
   for (const block of blocks) {
     if (block.type === 'web_search_tool_result' || block.type === 'web_fetch_tool_result') {
@@ -140,7 +152,12 @@ const assistantFragments = (message: AssistantMessage): Fragment[] => {
         response = { type, content: '' }
         fragments.push(response)
       }
-      response.content += usedWeb ? block.text.replace(/\[citation:\d+\]/g, '') : block.text
+      const useSwipe = !block.isTemplate && !replacedBody && selectedSwipe !== undefined
+      if (useSwipe) {
+        replacedBody = true
+      }
+      const text = useSwipe ? selectedSwipe : block.text
+      response.content += usedWeb ? text.replace(/\[citation:\d+\]/g, '') : text
       continue
     }
     const converted: Fragment[] =
@@ -230,6 +247,57 @@ const numberMessages = (messages: Message[]) => {
   return { ordered, ids }
 }
 
+/** 当前选中的候选下标，钳在候选范围内；与界面显示候选时的取法一致。 */
+const swipeIndexOf = (message: AssistantMessage): number => {
+  const total = message.swipes?.length ?? 0
+  return Math.min(Math.max(message.swipeIndex ?? 0, 0), Math.max(total - 1, 0))
+}
+
+/**
+ * 酒馆多候选回复（issue #22）：全部候选与当前选中的下标随消息导出。
+ * 没有候选或只有一个时不写，与普通回复的归档完全一致。
+ */
+const swipesOf = (message: AssistantMessage): ArchivedSwipes | undefined => {
+  const swipes = message.swipes?.filter((text) => typeof text === 'string') ?? []
+  if (swipes.length < 2) {
+    return undefined
+  }
+  return { swipes, swipe_index: swipeIndexOf({ ...message, swipes }) }
+}
+
+/** 酒馆会话绑定信息（issue #22）：只导出 id 与就地文本；卡片 / 世界书 / 预设的内容不随归档走。 */
+const tavernOf = (tavern: SessionTavern): ArchivedTavern => ({
+  cardId: tavern.cardId,
+  ...(tavern.cardIds?.length ? { cardIds: [...tavern.cardIds] } : {}),
+  ...(tavern.bookIds?.length ? { bookIds: [...tavern.bookIds] } : {}),
+  ...(tavern.presetId ? { presetId: tavern.presetId } : {}),
+  ...(tavern.authorNote
+    ? {
+        authorNote: {
+          content: tavern.authorNote.content,
+          depth: tavern.authorNote.depth,
+          enabled: tavern.authorNote.enabled,
+        },
+      }
+    : {}),
+  ...(tavern.userName ? { userName: tavern.userName } : {}),
+  ...(tavern.persona ? { persona: tavern.persona } : {}),
+  ...(tavern.personaId ? { personaId: tavern.personaId } : {}),
+  ...(tavern.greetingIndex !== undefined ? { greetingIndex: tavern.greetingIndex } : {}),
+  ...(tavern.groupIntro ? { groupIntro: tavern.groupIntro } : {}),
+  ...(tavern.templateId ? { templateId: tavern.templateId } : {}),
+  ...(tavern.regexIds?.length ? { regexIds: [...tavern.regexIds] } : {}),
+  ...(tavern.quickReplies?.length
+    ? {
+        quickReplies: tavern.quickReplies.map((reply) => ({
+          id: reply.id,
+          label: reply.label,
+          text: reply.text,
+        })),
+      }
+    : {}),
+})
+
 export const toSessionFile = (original: Session, exportImage: ExportImage): SessionFile => {
   const session = normalizeSession(original)
   const { ordered, ids } = numberMessages(session.messages)
@@ -247,6 +315,8 @@ export const toSessionFile = (original: Session, exportImage: ExportImage): Sess
       parent_id: message.parentId ? (ids.get(message.parentId) ?? null) : null,
     }
     const reply = message.role === 'assistant' ? message : firstReply.get(message.id)
+    // issue #22：多候选回复随消息导出；正文片段始终是当前选中的那一条
+    const swipes = message.role === 'assistant' ? swipesOf(message) : undefined
     return {
       ...tree,
       role: message.role === 'user' ? 'USER' : 'ASSISTANT',
@@ -257,6 +327,7 @@ export const toSessionFile = (original: Session, exportImage: ExportImage): Sess
       inserted_at: iso(message.createdAt),
       fragments:
         message.role === 'user' ? userFragments(message, exportImage) : assistantFragments(message),
+      ...(swipes ? { swipes } : {}),
     }
   })
   const current = getVisibleMessages(session).at(-1)
@@ -289,6 +360,8 @@ export const toSessionFile = (original: Session, exportImage: ExportImage): Sess
           },
         }
       : {}),
+    // issue #22：酒馆会话的绑定信息随会话导出；普通会话不写该字段，归档与之前逐字节一致
+    ...(session.tavern ? { tavern: tavernOf(session.tavern) } : {}),
   }
 }
 

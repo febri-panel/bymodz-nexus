@@ -52,6 +52,38 @@ export type SessionFile = {
   messages: ChatMessage[]
   /** 本地扩展：压缩摘要，可缺省 */
   compression?: ArchivedCompression
+  /**
+   * 本地扩展（issue #22）：酒馆会话的绑定信息，可缺省。
+   * 只保存角色卡 / 世界书 / 预设等的 id 与就地文本，卡片内容本身在酒馆库里、不随归档导出；
+   * 缺省或非法时按普通会话导入，不拒绝整个会话。官方导出无此字段。
+   */
+  tavern?: ArchivedTavern
+}
+
+/**
+ * 酒馆会话绑定信息的归档形式（issue #22）。字段与酒馆的会话绑定元数据一一对应，
+ * 除 cardId 外全部可缺省；官方导出没有这个字段。
+ */
+export type ArchivedTavern = {
+  cardId: string
+  cardIds?: string[]
+  bookIds?: string[]
+  presetId?: string
+  authorNote?: { content: string; depth: number; enabled: boolean }
+  userName?: string
+  persona?: string
+  personaId?: string
+  greetingIndex?: number
+  groupIntro?: string
+  templateId?: string
+  regexIds?: string[]
+  quickReplies?: { id: string; label: string; text: string }[]
+}
+
+/** 酒馆多候选回复的归档形式（issue #22）：swipes 是全部候选正文，swipe_index 是当前选中的下标。 */
+export type ArchivedSwipes = {
+  swipes: string[]
+  swipe_index: number
 }
 
 export type ChatRole = 'USER' | 'ASSISTANT'
@@ -79,6 +111,11 @@ export type ChatMessage = {
   inserted_at: Iso8601Utc
   /** 按发生顺序排列 */
   fragments: Fragment[]
+  /**
+   * 本地扩展（issue #22）：酒馆多候选回复，可缺省。
+   * fragments 里的正文始终是 swipe_index 选中的那一条；官方导出无此字段。
+   */
+  swipes?: ArchivedSwipes
 }
 
 /** 用户的提问 */

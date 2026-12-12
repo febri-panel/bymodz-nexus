@@ -265,6 +265,10 @@ const toAssistant = (message: ChatMessage): AssistantMessage => {
           (block) => block.type !== 'thinking' && (block.type !== 'text' || block.isTemplate)
         )
       : blocks,
+    // issue #22：还原酒馆多候选回复；正文片段本身就是导出时选中的那一条
+    ...(message.swipes
+      ? { swipes: [...message.swipes.swipes], swipeIndex: message.swipes.swipe_index }
+      : {}),
   }
 }
 
@@ -341,6 +345,10 @@ export const toLocalSession = (
     ...(file.pinned ? { pinned: true } : {}),
     ...(file.archived ? { archived: true } : {}),
     ...clampMessages(tree.messages, tree.rootMessageId, options.maxMessages ?? 0),
+    // issue #22：还原酒馆会话的绑定信息。它是会话的身份（角色卡 / 世界书 / 预设），
+    // 与保留了多少条消息无关，所以不受分支选择和消息上限的影响。
+    // 归档字段与会话绑定元数据同名同构，校验时已去掉空值与非法项。
+    ...(file.tavern ? { tavern: { ...file.tavern } } : {}),
   }
   // 本地扩展（issue #21）：还原压缩摘要。消息 id 在还原时直接沿用归档数字 id 的字符串形式；
   // 摘要为空或截止消息不在树里（异常数据）时按未压缩处理，不影响会话本体导入。

@@ -2,6 +2,8 @@ import { BackupError, fail } from './errors.js'
 import {
   EXPORT_FORMAT_VERSION,
   type ArchivedCompression,
+  type ArchivedSwipes,
+  type ArchivedTavern,
   type ChatMessage,
   type FileEntry,
   type Fragment,
@@ -198,8 +200,35 @@ const fragment: Read<Fragment | null> = (value) => {
   }
 }
 
+/** 本地扩展字段非法时按没有处理，而不是拒绝整个会话——对话内容比附加信息更重要。 */
+const lenient =
+  <T>(read: Read<T>) =>
+  (value: unknown): T | undefined => {
+    try {
+      return read(value)
+    } catch (error) {
+      if (error instanceof BackupError) {
+        return undefined
+      }
+      throw error
+    }
+  }
+
+/** 酒馆多候选回复（issue #22）：至少两个候选，下标落在候选范围内。 */
+const readSwipes: Read<ArchivedSwipes> = (value) => {
+  const item = record(value)
+  const swipes = list(string)(item.swipes)
+  if (swipes.length < 2) {
+    return invalid()
+  }
+  return { swipes, swipe_index: Math.min(count(item.swipe_index), swipes.length - 1) }
+}
+
 const message: Read<ChatMessage> = (value) => {
   const item = record(value)
+  // issue #22：多候选回复；缺失或非法时不写该字段
+  const swipes =
+    item.swipes === undefined || item.swipes === null ? undefined : lenient(readSwipes)(item.swipes)
   return {
     id: count(item.id),
     parent_id: nullable(count)(item.parent_id),
@@ -218,6 +247,7 @@ const message: Read<ChatMessage> = (value) => {
     accumulated_token_usage: count(item.accumulated_token_usage),
     inserted_at: time(item.inserted_at),
     fragments: list(fragment)(item.fragments).filter((item): item is Fragment => item !== null),
+    ...(swipes ? { swipes } : {}),
   }
 }
 
@@ -256,6 +286,50 @@ const lenientCompression = (value: unknown): ArchivedCompression | undefined => 
   }
 }
 
+const idList = (value: unknown): string[] => list(string)(value).filter((id) => id !== '')
+
+/** 酒馆会话绑定信息（issue #22）：cardId 必填，其余字段可缺省，缺省的字段不写入结果。 */
+const readTavern: Read<ArchivedTavern> = (value) => {
+  const item = record(value)
+  const cardId = string(item.cardId)
+  if (!cardId) {
+    return invalid()
+  }
+  return {
+    cardId,
+    ...('cardIds' in item ? { cardIds: idList(item.cardIds) } : {}),
+    ...('bookIds' in item ? { bookIds: idList(item.bookIds) } : {}),
+    ...('presetId' in item && item.presetId ? { presetId: string(item.presetId) } : {}),
+    ...('authorNote' in item && item.authorNote
+      ? (() => {
+          const note = record(item.authorNote)
+          return {
+            authorNote: {
+              content: string(note.content),
+              depth: number(note.depth),
+              enabled: boolean(note.enabled),
+            },
+          }
+        })()
+      : {}),
+    ...('userName' in item && item.userName ? { userName: string(item.userName) } : {}),
+    ...('persona' in item && item.persona ? { persona: string(item.persona) } : {}),
+    ...('personaId' in item && item.personaId ? { personaId: string(item.personaId) } : {}),
+    ...('greetingIndex' in item ? { greetingIndex: count(item.greetingIndex) } : {}),
+    ...('groupIntro' in item && item.groupIntro ? { groupIntro: string(item.groupIntro) } : {}),
+    ...('templateId' in item && item.templateId ? { templateId: string(item.templateId) } : {}),
+    ...('regexIds' in item ? { regexIds: idList(item.regexIds) } : {}),
+    ...('quickReplies' in item
+      ? {
+          quickReplies: list((reply) => {
+            const entry = record(reply)
+            return { id: string(entry.id), label: string(entry.label), text: string(entry.text) }
+          })(item.quickReplies),
+        }
+      : {}),
+  }
+}
+
 /** 版本号用于校验归档格式兼容性；字段结构由各字段的校验函数保证。 */
 export const checkManifest = (value: unknown): void => {
   const version = record(value).export_format_version
@@ -285,6 +359,11 @@ export const readSessionFile: Read<SessionFile> = (value) => {
     'compression' in item && item.compression !== undefined && item.compression !== null
       ? lenientCompression(item.compression)
       : undefined
+  // issue #22：酒馆绑定信息；缺失或非法时按普通会话导入
+  const tavern =
+    'tavern' in item && item.tavern !== undefined && item.tavern !== null
+      ? lenient(readTavern)(item.tavern)
+      : undefined
   return {
     id: sessionId(item.id),
     title: nullable(string)(item.title),
@@ -296,5 +375,6 @@ export const readSessionFile: Read<SessionFile> = (value) => {
     updated_at: time(item.updated_at),
     messages: list(message)(item.messages),
     ...(compression ? { compression } : {}),
+    ...(tavern ? { tavern } : {}),
   }
 }

@@ -2178,3 +2178,14 @@ Android: `deepseek-unrestricted-2.7.60.apk` · versionCode 330 · 115.6 MiB · S
 - **Tests**: `tests/history-import-option-state.test.mjs` adds 5 cases covering the specific reason in the failure message, an action for every reason, and the dedicated out-of-storage message.
 
 Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · SHA-256 `a141199ba81feb7c91f100409a80d551c29866b4de55ff62ccb52404749529a6`
+
+## 3.118 Exported chat history keeps Tavern session information (2.7.63)
+
+- **Problem (issue #22)**: neither "Export all chats" nor the full snapshot wrote down the Tavern bindings of a chat, and they did not write the alternative reply swipes. The file passed validation and the import reported success, but every Tavern chat came back as an ordinary chat. The character card, lorebooks, preset, author note, user name and persona were lost, only one reply candidate remained, and the role-play history could not be restored.
+- **Export**: the session gains an optional `tavern` field holding the bindings for the character card, lorebooks, preset, author note, user name, persona, group introduction, context template, regex scripts and quick replies. Replies gain an optional `swipes` field holding every candidate and the index of the selected one. The archived body is always the selected candidate. When the body and the selected candidate disagree, the selected candidate is written.
+- **Import**: both fields are restored as they were. The Tavern binding is kept when importing only the current branch or limiting the message count, because it identifies the chat and does not depend on how many messages are kept.
+- **Compatibility and fault tolerance**: ordinary chats and single-candidate replies do not write these fields, so their archives are unchanged. When a field is missing (DeepSeek official exports, exports from earlier versions) or malformed, the chat or reply is imported as an ordinary one instead of rejecting the whole chat. Invalid items and empty values are dropped and valid parts are kept.
+- **Limitation**: bindings are stored as references. The contents of character cards, lorebooks and presets stay in their own libraries. On another device, that device needs cards with the same ids before imported chats continue as before. Files exported before this fix do not contain this information and have to be exported again with the new version.
+- **Tests**: `tests/history-tavern-export.test.mjs` adds 16 cases covering the exported fields, the round trip, compatibility with the old and the official format, tolerance of damaged fields, combining with the import options, and an end-to-end case that imports a real ZIP through the full pipeline.
+
+Android: `deepseek-unrestricted-2.7.63.apk` · versionCode 333 · 115.6 MiB · SHA-256 `519fa44979fcbe41685e0d5760314d22de22b651f3e38f332276bec0442022a8`
