@@ -1027,6 +1027,7 @@ const zh: DocsDoc = {
             'APK 跟随系统深浅色：主题保持「跟随系统」时，界面随手机夜间模式自动切换，状态栏与导航栏同步变色；在 设置 → 通用 里手动指定浅色 / 深色则覆盖系统设置。',
             'APK 的返回手势按层消费：先退出分享选择模式、分享页、抽屉或当前弹窗，都没有时才退出应用；返回手势退出后立刻重进会复用本地服务，不再出现端口占用（EADDRINUSE）提示。',
             '网页版与 APK 的数据互不相通；换端时用「导出 / 导入历史对话」迁移。',
+            '导入历史对话的确认框里有三个导入选项，默认都不改变导入结果：编辑过提问或重新生成过回答的对话，开关开启时导入全部分支（导入后可切换查看各版本），关闭时只导入当前显示的那一条分支；可以只导入最近更新的若干个对话，未导入的对话数会在结果中注明；可以限制单个对话最多保留的消息数，超出时保留最近的消息并从一条完整的提问开始。注意覆盖导入会先清空现有对话，被「只导入最近若干个」排除的对话将不在本机，但仍保留在你的 ZIP 文件里。',
             '更新 APK 直接覆盖安装即可保留数据；网页版刷新即用最新版本。',
           ],
         },
@@ -1083,7 +1084,7 @@ const zh: DocsDoc = {
             ],
             [
               '导入历史对话失败',
-              '归档必须是 DeepSeek 导出的 ZIP 或本项目的导出；旧版格式、被截断或被改写的文件会被拒绝（BackupError）。',
+              '提示会说明具体原因。无法识别文件：要用 DeepSeek「导出所有历史对话」得到的 deepseek_data-日期.zip，不能解压或重新压缩，浏览器扩展导出的文件不支持。文件内容不完整：多为下载没完成或浏览器存储空间不足，先核对文件大小并留出空间，仍不行可改用「追加合并导入」或只导入最近更新的部分对话。文件版本过新：先把应用升级到最新版。',
             ],
             [
               '越狱开关开了但没效果',
@@ -2280,6 +2281,7 @@ const en: DocsDoc = {
             'The APK follows the system colour scheme: with the theme on “Follow system”, the UI flips between light and dark together with the phone’s night mode, and the status and navigation bars follow; picking light or dark manually in Settings → General overrides that.',
             'The back gesture unwinds one layer at a time — share selection mode, the shared page, the drawer or the top dialog — and only leaves the app when none are open; relaunching right after backing out reuses the local server, so the old EADDRINUSE startup error is gone.',
             'The web and APK stores are separate; use export / import to move chats between them.',
+            'The import chat history confirmation dialog has three import options. None of them changes the result by default. For chats with edited questions or regenerated answers, the switch imports all branches when on (switch between versions after importing) and only the branch currently shown when off. You can import only the most recently updated chats; the result states how many were left out. You can cap the messages kept per chat; when exceeded the most recent messages are kept and the chat starts from a complete question. A replace import clears existing chats first, so chats excluded by the recent-only option will not be on this device, but they stay in your ZIP file.',
             'Installing a new APK over the old one keeps data; the web build updates on refresh.',
           ],
         },
@@ -2336,7 +2338,7 @@ const en: DocsDoc = {
             ],
             [
               'History import fails',
-              'The archive must be a DeepSeek export ZIP or one produced here; old, truncated or modified files are rejected with BackupError.',
+              'The message states the specific reason. File not recognized: use the deepseek_data-<date>.zip from DeepSeek "Export all chats", without unzipping or rezipping it; files exported by browser extensions are not supported. File incomplete: usually an unfinished download or too little browser storage. Check the file size and free up space. If it still fails, use the merge import or import only the most recently updated chats. Newer file format: update the app first.',
             ],
             [
               'Jailbreak switches have no effect',

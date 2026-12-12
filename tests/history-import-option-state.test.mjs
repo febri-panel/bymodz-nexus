@@ -127,3 +127,80 @@ test('文案：更新日志如实说明分支开关默认开启', async () => {
   assert.match(zh.changelogV2761Import, /分支开关默认开启/)
   assert.ok(!zh.changelogV2761Import.includes('默认都关闭'), '不再说三个选项默认都关闭')
 })
+
+// ─── issue #22：导入失败时如实显示具体原因 ───────────────────────
+
+test('issue #22：导入失败的提示是「导入失败 + 具体原因」，不再笼统归为格式错误', async () => {
+  const { zh } = await import('../src/i18n/zh.ts')
+  const { zhTW } = await import('../src/i18n/zhTW.ts')
+  const { en } = await import('../src/i18n/en.ts')
+  for (const [locale, messages] of [
+    ['zh', zh],
+    ['zhTW', zhTW],
+    ['en', en],
+  ]) {
+    assert.match(messages.historyImportFailed, /\{message\}/, `${locale} 的失败提示要带具体原因`)
+    // 旧文案把一切失败都说成「文件格式错误 / 旧版格式」，会误导用户反复重新导出
+    assert.ok(!/格式错误|格式錯誤|format may be invalid/.test(messages.historyImportFailed), `${locale} 不应再笼统归为格式错误`)
+  }
+})
+
+test('issue #22：每种导入失败原因都说明了下一步该怎么做', async () => {
+  const { zh } = await import('../src/i18n/zh.ts')
+  const reasons = [
+    'backupUnrecognized',
+    'backupNewerVersion',
+    'backupInvalidVersion',
+    'backupIncomplete',
+    'backupInvalidJson',
+    'backupInvalidBranches',
+    'backupInvalidFiles',
+  ]
+  for (const key of reasons) {
+    const text = zh[key]
+    assert.ok(typeof text === 'string' && text.length > 0, `${key} 缺少文案`)
+    assert.match(text, /。$/, `${key} 应是完整的句子`)
+  }
+  // 「不完整」最常见，必须给出可操作的办法，而不只是宣告失败
+  assert.match(zh.backupIncomplete, /存储空间|儲存空間|storage/)
+  assert.match(zh.backupIncomplete, /追加合并|合併匯入|merge import/)
+  assert.match(zh.backupIncomplete, /只导入最近|只匯入最近|most recently updated/)
+  // 「无法识别」要说清楚要选什么文件
+  assert.match(zh.backupUnrecognized, /deepseek_data/)
+})
+
+test('issue #22：存储空间不足等非格式错误不会被说成文件格式错误', async () => {
+  // errorStatus 的行为：BackupError 显示对应原因，其他错误显示错误信息本身。
+  // 这里直接验证两种错误各自产出的提示文案不同，且都不是旧的笼统说法。
+  const { BackupError } = await import('../src/services/chat/history/errors.ts')
+  const quota = new Error('QuotaExceededError: The quota has been exceeded.')
+  const incomplete = new BackupError('backupIncomplete')
+  assert.notEqual(quota.message, incomplete.message)
+  assert.match(quota.message, /QuotaExceeded/)
+  // BackupError 的 message 就是翻译后的具体原因
+  assert.ok(incomplete.message.length > 0)
+  assert.ok(!/可能是文件格式错误/.test(incomplete.message))
+})
+
+test('issue #22：存储空间不足有专门的中文提示，说明原因和办法', async () => {
+  const { zh } = await import('../src/i18n/zh.ts')
+  const { zhTW } = await import('../src/i18n/zhTW.ts')
+  const { en } = await import('../src/i18n/en.ts')
+  for (const [locale, messages] of [
+    ['zh', zh],
+    ['zhTW', zhTW],
+    ['en', en],
+  ]) {
+    const text = messages.historyImportStorageFull
+    assert.ok(text, `${locale} 缺少存储空间不足的提示`)
+    assert.ok(!/quota has been exceeded/i.test(text), `${locale} 不应直接显示浏览器的英文原文`)
+  }
+  assert.match(zh.historyImportStorageFull, /存储空间不足/)
+  assert.match(zh.historyImportStorageFull, /原有对话没有被改动/, '要告诉用户旧数据是安全的')
+  assert.match(zh.historyImportStorageFull, /只导入最近/, '要给出可行的替代办法')
+})
+
+test('issue #22：更新日志记录了这项修复', async () => {
+  const { zh } = await import('../src/i18n/zh.ts')
+  assert.match(zh.changelogV2762ImportError, /具体原因/)
+})

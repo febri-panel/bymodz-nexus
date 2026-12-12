@@ -2159,3 +2159,22 @@ A full-project audit was run and the findings fixed, all without changing existi
   - Tests: `tests/armor-guards.test.mjs` adds 49 cases covering the deliverable registry, destructive-call classification, snapshot quotas, gate coercion and denial, the drift state machine, re-anchoring, the subagent anchor and the assembly receipt.
 
 Android: `deepseek-unrestricted-2.7.60.apk` · versionCode 330 · 115.6 MiB · SHA-256 `fb3996d05dde9c6238454db48d26154a5956ecdbb3372abcf1bd93739f37c201`
+
+## 3.116 Three import options for chat history (2.7.61)
+
+- **Import options**: the confirmation dialogs for "Import chat history" and "Merge import chats" under Settings → Data management gain an import options section. None of the three options changes the result by default.
+- **Branch choice**: for chats with edited questions or regenerated answers, the switch imports all branches when on (the default), and the versions can be browsed after importing. When off, only the branch currently shown is imported and the other versions are left out.
+- **Most recently updated chats only**: entering a number imports only that many of the most recently updated chats. Leave it empty for all. The result states how many chats were left out. A replace import clears existing chats first, so excluded chats will not be on the device, but they stay in the ZIP file.
+- **Messages per chat**: entering a number keeps at most that many messages in each chat. Leave it empty for no limit. When the limit is exceeded the most recent messages are kept and the chat starts from a complete question.
+- **Related handling**: images referenced only by dropped branches or trimmed messages are no longer read. When the cut-off point of a compression summary falls in a trimmed part, the chat is treated as uncompressed. Full snapshot restore is not affected by these options.
+- **Tests**: `tests/history-import-options.test.mjs` adds 21 cases (branch choice, message limit, session range, including 6 end-to-end cases that import a real ZIP through the full pipeline), and `tests/history-import-option-state.test.mjs` covers the option defaults and the switch direction.
+
+## 3.117 Import failures state the specific reason (2.7.62)
+
+- **Problem (issue #22)**: every failed chat history import showed the same message suggesting a file format problem or an old export. Users assumed the file was at fault and exported it again, and maintainers had no specific reason to work with.
+- **Change**: the failure message now reads "Import failed" followed by the specific reason: file not recognized, newer file format, incomplete file, damaged message branches, or damaged attachments. Each one says what to do next.
+- **Out of storage**: running out of browser storage gets its own message. It states that existing chats were not changed and offers alternatives. Before this change the browser's English error text was shown as-is.
+- **Investigation**: no change made to the import code after December 9 adds a check that could reject an archive. Imports succeed with the older export format, with the data-descriptor layout of official exports (up to 1,802 entries), with a single chat of 1,200 messages, and with 1,005 chats.
+- **Tests**: `tests/history-import-option-state.test.mjs` adds 5 cases covering the specific reason in the failure message, an action for every reason, and the dedicated out-of-storage message.
+
+Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · SHA-256 `a141199ba81feb7c91f100409a80d551c29866b4de55ff62ccb52404749529a6`

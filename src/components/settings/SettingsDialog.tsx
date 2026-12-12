@@ -1817,6 +1817,10 @@ const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
     {
+      title: 'changelogV2762Title',
+      items: ['changelogV2762ImportError'],
+    },
+    {
       title: 'changelogV2761Title',
       items: ['changelogV2761Import'],
     },
@@ -4132,6 +4136,21 @@ const errorStatus = (key: TranslationKey, error: unknown): Status => ({
   error: true,
 })
 
+/** 浏览器存储配额用尽：各内核的错误名与文案不同，按名称和常见文案识别。 */
+const isStorageQuotaError = (error: unknown): boolean => {
+  if (!(error instanceof Error)) {
+    return false
+  }
+  const name = error.name.toLowerCase()
+  return (
+    name === 'quotaexceedederror' ||
+    name === 'quota_exceeded_err' ||
+    /quota has been exceeded|storage quota|exceeded the storage|database_full|not enough (storage|space)/i.test(
+      error.message
+    )
+  )
+}
+
 const SettingCell = ({
   label,
   description,
@@ -4212,8 +4231,15 @@ const useHistoryImport = (mode: 'merge' | 'replace') => {
         }
       }
       setStatus(successStatus)
-    } catch {
-      setStatus({ key: 'historyImportFailed', error: true })
+    } catch (error) {
+      // issue #22：如实显示失败原因。导入器区分「无法识别 / 版本过新 / 内容不完整 /
+      // 分支损坏 / 附件损坏」等几种；存储空间不足是浏览器抛出的英文错误，
+      // 单独换成说明原因和办法的提示。
+      setStatus(
+        isStorageQuotaError(error)
+          ? { key: 'historyImportStorageFull', error: true }
+          : errorStatus('historyImportFailed', error)
+      )
     } finally {
       importing.current = false
       setBusy(false)
