@@ -707,6 +707,24 @@
   line-height: 20px;
 }
 
+.systemPromptInput {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background-color: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+
+  &:focus-visible {
+    border-color: var(--dsw-alias-brand-primary);
+    outline: none;
+  }
+}
+
 .systemPromptTextarea {
   box-sizing: border-box;
   width: 100%;

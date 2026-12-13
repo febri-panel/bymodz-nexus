@@ -182,7 +182,7 @@ export const AttachmentPoisonSettings = () => {
                     </div>
                   </div>
                   <input
-                    className={styles.systemPromptTextarea}
+                    className={styles.systemPromptInput}
                     aria-label={t('attachmentPoisonNcvaTitle')}
                     maxLength={120}
                     spellCheck={false}

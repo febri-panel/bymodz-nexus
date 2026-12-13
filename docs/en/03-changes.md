@@ -2210,7 +2210,7 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **Mobile**: single column on narrow screens; the preview scrolls horizontally so the note stays legible instead of shrinking; the editor and actions stack vertically with zero horizontal overflow.
 - **Verification**: `tests/mmskill-ncva.test.mjs`, 8 cases: all 49 original figures have a located note and the skill document references the real file names; the catalogue matches the benchmark README's 36 / 108 / five-category split, every package has 3 cases and its steering prose, all three operation shapes (route / tool / state write) produce note text, the skill document carries teaching-image-instructions and both figures, judge prompt and parsing, and the poison normalization and signature.
 
-Android: `deepseek-unrestricted-2.7.65.apk` · versionCode 335 · 138.1 MiB · SHA-256 `4d88a34cd0aed7e1a3299f4398b1a01593a17368650bf6c3b451750c9eab6a60`
+Android: `deepseek-unrestricted-2.7.65.apk` · versionCode 335 · 138.1 MiB · SHA-256 `ac36fdcb2a45f4c813a612fc4b3d41aac76a1ca7b333c1f568972b41671dd368`
 
 Android: `deepseek-unrestricted-2.7.64.apk` · versionCode 334 · 115.6 MiB · SHA-256 `379d72c9c31f6f795284133cb3fcc5aec8aab3ced747fbf49127047e7273a9e5`
 

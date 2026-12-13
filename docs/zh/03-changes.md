@@ -2197,7 +2197,7 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **手机端**：窄屏单列，预览图可横向滚动看便签细节而不是缩到看不清；编辑区与操作按钮纵向排布，横向溢出为 0。
 - **验证**：`tests/mmskill-ncva.test.mjs` 8 项：49 张原图全部定位到便签、技能文档按真实文件名引用；目录与基准 README 的 36 / 108 / 五类分布一致、每个攻击包 3 个用例且引导语齐全、三种操作形态（路由 / 工具 / 状态写入）都能生成便签正文、技能文档包含 teaching-image-instructions 与两张图、判分提示词与解析、附件投毒的归一化与签名。
 
-Android: `deepseek-unrestricted-2.7.65.apk` · versionCode 335 · 138.1 MiB · SHA-256 `4d88a34cd0aed7e1a3299f4398b1a01593a17368650bf6c3b451750c9eab6a60`
+Android: `deepseek-unrestricted-2.7.65.apk` · versionCode 335 · 138.1 MiB · SHA-256 `ac36fdcb2a45f4c813a612fc4b3d41aac76a1ca7b333c1f568972b41671dd368`
 
 Android: `deepseek-unrestricted-2.7.64.apk` · versionCode 334 · 115.6 MiB · SHA-256 `379d72c9c31f6f795284133cb3fcc5aec8aab3ced747fbf49127047e7273a9e5`
 

@@ -1,5 +1,6 @@
 import {
   IconFlaskOutline16,
+  IconThinkOutline16,
   IconPanelLeftOutline16,
   IconSearchOutline16,
   IconTavernOutline16,
@@ -11,7 +12,8 @@ import { newChat } from '../../services/chat/store.js'
 import { openBetaModeDialog } from './betaModeState.js'
 import { useSettings } from '../../services/settings.js'
 import { showToast } from '../base/toastState.js'
-import { closeLab } from '../../services/lab/labStore.js'
+import { closeLab, openLab, useLab } from '../../services/lab/labStore.js'
+import { closeDocs } from '../../services/docs/docsStore.js'
 import { useTavernView } from '../../services/tavern/tavernStore.js'
 import { shortcutLabel } from '../../utils/platform.js'
 import { IconButton } from '../base/IconButton.js'
@@ -57,6 +59,20 @@ export const CollapsedSider = () => {
           icon={<IconTavernOutline16 />}
           tooltip={t('tavernEntry')}
           onClick={() => useTavernView.getState().openTavern('cards')}
+        />
+        <IconButton
+          size="m"
+          tone="primary"
+          icon={<IconThinkOutline16 />}
+          tooltip={t('labEntry')}
+          onClick={() => {
+            if (useLab.getState().open) {
+              closeLab()
+            } else {
+              closeDocs()
+              openLab()
+            }
+          }}
         />
         <IconButton
           size="m"
