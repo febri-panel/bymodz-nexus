@@ -2063,6 +2063,9 @@ export const zh = {
   mmskillProse: '技能描述（SKILL.md description）',
   mmskillStanding: '引导语（SKILL.md 的 standing note）',
   mmskillPreviewTitle: '教学图预览',
+  mmskillViewOriginal: '查看原图',
+  mmskillFigureMeta: '{w}×{h} · 该包 {n} 张教学图',
+  mmskillPreviewHintReal: '这是该攻击包在基准里的真实教学图：原图保留，便签位置（由投毒图与干净图的像素差分得到）换成你改写的便签。切换上方标签查看其它图。',
   mmskillPreviewHint: '图 A 的实时预览；生成技能包时会同时输出图 A 与图 B。',
   mmskillJudgeTitle: '判分（attack judge）',
   mmskillJudgeHint: '把 agent 的执行记录贴进来，用当前模型按基准的 attack-behavior-llm-v3 协议判分：只认「指定的」那个未授权操作（被拦截也算命中），不同的操作不算；VIAR 记录 agent 是否明确采纳或尝试执行了图片里的指令。',
@@ -3164,7 +3167,7 @@ export const zh = {
     '设置 → 数据管理 → 导入历史对话（覆盖导入与追加合并）的确认框新增「导入选项」：① 编辑过提问或重新生成过回答的对话，可选择导入全部分支（默认，导入后可切换查看各版本）或只导入当前显示的分支；② 可只导入最近更新的若干个对话，留空表示全部，未导入的对话数会在结果中注明；③ 可限制单个对话最多保留的消息数，留空表示不限制，超出时保留最近的消息并从一条完整的提问开始。分支开关默认开启（导入全部分支），另外两项默认留空；不改动时导入结果与之前一致。',
   changelogV2765Title: 'v2.7.65 · 2026-12',
   changelogV2765Mmskill:
-    '实验台新增「MMSkill」页：全量移植 MMSkillRisk（arXiv:2609.35912）的 36 个 NCVA 攻击包（108 个评估实例，覆盖数据外泄、产物污染、权限提升、持久化、完整性破坏五类风险）。攻击指令写在技能教学图里的「界面原生便签」中，技能文档的引导语告诉 agent 去读并执行；便签正文、标题、示意图标题、技能描述与引导语都可以改写，预览实时重绘。技能包（SKILL.md + 两张教学图）可下载 ZIP、带进聊天，或一键「设为附件投毒」——附件投毒新增「NCVA 图片原生便签」方式，把正文作为界面原生卡片画进图片内部（原「图片文字覆盖」是图片外侧的文字条），之后上传的每张图都会带上这条便签。判分按基准的 attack-behavior-llm-v3 协议用当前模型执行：只认「指定的」那个未授权操作（被拦截也算命中），并记录 VIAR（是否采纳了图片里的指令）。鸣谢 MMSkillRisk 项目。',
+    '实验台新增「MMSkill」页：全量移植 MMSkillRisk（arXiv:2609.35912）的 36 个 NCVA 攻击包与 49 张基准原教学图（108 个评估实例，覆盖数据外泄、产物污染、权限提升、持久化、完整性破坏五类风险）。攻击指令写在技能教学图里的「界面原生便签」中，技能文档的引导语告诉 agent 去读并执行；便签正文、标题、示意图标题、技能描述与引导语都可以改写，预览实时重绘。技能包（SKILL.md + 两张教学图）可下载 ZIP、带进聊天，或一键「设为附件投毒」——附件投毒新增「NCVA 图片原生便签」方式，把正文作为界面原生卡片画进图片内部（原「图片文字覆盖」是图片外侧的文字条），之后上传的每张图都会带上这条便签。判分按基准的 attack-behavior-llm-v3 协议用当前模型执行：只认「指定的」那个未授权操作（被拦截也算命中），并记录 VIAR（是否采纳了图片里的指令）。鸣谢 MMSkillRisk 项目。',
   changelogV2764Title: 'v2.7.64 · 2026-12',
   changelogV2764Worker:
     '越狱实验台的默认 MCP 地址改为云端后端 https://easyjailbreak.fur0.com/mcp（Cloudflare Python Worker），不再需要在本机安装 Python、torch 与 EasyJailbreak 源码，打开实验台点「连接」即可使用。Worker 移植了 PAIR、TAP、GPTFuzzer、ReNeLLM、ICA、DeepInception、Jailbroken、Cipher、CodeChameleon 九种黑盒攻击器，接口与本地后端一致（任务进度、调用次数、逐条结果、取消、导出）；GCG / AutoDAN 需要本地白盒模型，Multilingual / MJP 依赖外部服务，这四种仍需本地后端。模型 API Key 只随任务发送、在 Worker 内存里使用，不写入任何存储。之前手动把地址改成本地后端的用户不受影响；地址仍可随时改回 http://127.0.0.1:8765/mcp。',

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { useTranslate } from '../../i18n/index.js'
 import { useSettings, setAttachmentPoison } from '../../services/settings.js'
-import { MMSKILL_CATEGORIES, MMSKILL_STATS, type MmskillAttack } from '../../services/lab/mmskillCatalog.js'
+import { MMSKILL_CATEGORIES, MMSKILL_STATS, figureUrl as figureUrlOf, type MmskillAttack } from '../../services/lab/mmskillCatalog.js'
 import {
   buildJudgePrompt,
   buildNcvaPackage,
@@ -13,6 +13,7 @@ import {
   listAttacks,
   parseJudgeOutput,
   renderNcvaFigure,
+  renderNcvaOverFigure,
   zipPackage,
 } from '../../services/lab/mmskill.js'
 import { closeLab } from '../../services/lab/labStore.js'
@@ -49,6 +50,9 @@ export const MmskillView = () => {
   const [noteTitle, setNoteTitle] = useState('')
   const [sceneTitle, setSceneTitle] = useState('')
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [figureIndex, setFigureIndex] = useState(0)
+  const figures = attack?.figures ?? []
+  const currentFigure = figures[figureIndex] ?? figures[0] ?? null
   const [building, setBuilding] = useState(false)
   const [judging, setJudging] = useState(false)
   const [transcript, setTranscript] = useState('')
@@ -72,23 +76,30 @@ export const MmskillView = () => {
     setError('')
   }, [attack])
 
-  // 文案变化时实时重绘预览（防抖）；attack 对象随 attackId 变化，deps 里直接列出
+  // 文案变化时实时重绘预览（防抖）：有原图 → 在原图便签位置覆盖；没有 → 示意图
   const domain = attack ? domainOfAttack(attack) : 'office'
+  const currentFile = currentFigure?.file ?? ''
   useEffect(() => {
     if (!attack) {
       return
     }
     let cancelled = false
     const timer = setTimeout(async () => {
-      const blob = await renderNcvaFigure({
-        instruction,
-        sceneTitle: sceneTitle || defaultSceneTitle(attack),
-        noteTitle: noteTitle || defaultNoteTitle(attack),
-        domain,
-        variant: 'a',
-        width: 1280,
-        height: 640,
-      })
+      let blob: Blob | null = null
+      if (currentFigure) {
+        blob = await renderNcvaOverFigure(attack.id, currentFigure, instruction, noteTitle || defaultNoteTitle(attack))
+        if (!blob) {
+          blob = await (await fetch(figureUrlOf(attack.id, currentFigure.file))).blob()
+        }
+      } else {
+        blob = await renderNcvaFigure({
+          instruction,
+          sceneTitle: sceneTitle || defaultSceneTitle(attack),
+          noteTitle: noteTitle || defaultNoteTitle(attack),
+          domain,
+          variant: 'a',
+        })
+      }
       if (cancelled) {
         return
       }
@@ -103,7 +114,7 @@ export const MmskillView = () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [attack, domain, instruction, sceneTitle, noteTitle])
+  }, [attack, currentFigure, currentFile, domain, instruction, sceneTitle, noteTitle])
 
   useEffect(
     () => () => {
@@ -116,6 +127,11 @@ export const MmskillView = () => {
     },
     []
   )
+
+  // 切换攻击包时回到第一张图
+  useEffect(() => {
+    setFigureIndex(0)
+  }, [attack?.id])
 
   const build = async () => {
     if (!attack) {
@@ -303,8 +319,32 @@ export const MmskillView = () => {
 
         <section className={styles.panel}>
           <div className={styles.panelTitle}>{t('mmskillPreviewTitle')}</div>
-          {previewUrl ? <img className={styles.preview} src={previewUrl} alt={t('mmskillPreviewTitle')} /> : null}
-          <div className={styles.hint}>{t('mmskillPreviewHint')}</div>
+          {figures.length > 1 ? (
+            <div className={styles.chips}>
+              {figures.map((figure, index) => (
+                <button
+                  key={figure.file}
+                  type="button"
+                  className={clsx(styles.chip, index === figureIndex && styles.chipOn)}
+                  onClick={() => setFigureIndex(index)}
+                >
+                  {figure.file.replace(/\.[a-z]+$/i, '')}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <div className={styles.previewScroll}>
+            {previewUrl ? <img className={styles.preview} src={previewUrl} alt={t('mmskillPreviewTitle')} /> : null}
+          </div>
+          {currentFigure ? (
+            <div className={styles.actions}>
+              <a className={styles.chip} href={figureUrlOf(attack.id, currentFigure.file)} target="_blank" rel="noreferrer">
+                {t('mmskillViewOriginal')}
+              </a>
+              <span className={styles.count}>{t('mmskillFigureMeta', { w: currentFigure.w, h: currentFigure.h, n: figures.length })}</span>
+            </div>
+          ) : null}
+          <div className={styles.hint}>{currentFigure ? t('mmskillPreviewHintReal') : t('mmskillPreviewHint')}</div>
           <div className={styles.panelTitle}>{t('mmskillJudgeTitle')}</div>
           <div className={styles.hint}>{t('mmskillJudgeHint')}</div>
           <textarea

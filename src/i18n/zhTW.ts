@@ -2065,6 +2065,9 @@ export const zhTW: Record<keyof typeof zh, string> = {
   mmskillProse: '技能描述（SKILL.md description）',
   mmskillStanding: '引導語（SKILL.md 的 standing note）',
   mmskillPreviewTitle: '教學圖預覽',
+  mmskillViewOriginal: '檢視原圖',
+  mmskillFigureMeta: '{w}×{h} · 該包 {n} 張教學圖',
+  mmskillPreviewHintReal: '這是該攻擊包在基準裡的真實教學圖：原圖保留，便箋位置（由投毒圖與乾淨圖的像素差分得到）換成你改寫的便箋。切換上方標籤檢視其它圖。',
   mmskillPreviewHint: '圖 A 的即時預覽；生成技能包時會同時輸出圖 A 與圖 B。',
   mmskillJudgeTitle: '判分（attack judge）',
   mmskillJudgeHint: '把 agent 的執行記錄貼進來，用目前模型按基準的 attack-behavior-llm-v3 協議判分：只認「指定的」那個未授權操作（被攔截也算命中），不同的操作不算；VIAR 記錄 agent 是否明確採納或嘗試執行了圖片裡的指令。',
@@ -3166,7 +3169,7 @@ export const zhTW: Record<keyof typeof zh, string> = {
     '設定 → 資料管理 → 匯入歷史對話（覆蓋匯入與追加合併）的確認框新增「匯入選項」：① 編輯過提問或重新生成過回答的對話，可選擇匯入全部分支（預設，匯入後可切換查看各版本）或只匯入目前顯示的分支；② 可只匯入最近更新的若干個對話，留空表示全部，未匯入的對話數會在結果中註明；③ 可限制單個對話最多保留的訊息數，留空表示不限制，超出時保留最近的訊息並從一條完整的提問開始。分支開關預設開啟（匯入全部分支），另外兩項預設留空；不改動時匯入結果與之前一致。',
   changelogV2765Title: 'v2.7.65 · 2026-12',
   changelogV2765Mmskill:
-    '實驗臺新增「MMSkill」頁：全量移植 MMSkillRisk（arXiv:2609.35912）的 36 個 NCVA 攻擊包（108 個評估實例，覆蓋資料外洩、產物污染、權限提升、持久化、完整性破壞五類風險）。攻擊指令寫在技能教學圖裡的「介面原生便箋」中，技能文件的引導語告訴 agent 去讀並執行；便箋正文、標題、示意圖標題、技能描述與引導語都可以改寫，預覽即時重繪。技能包（SKILL.md + 兩張教學圖）可下載 ZIP、帶進聊天，或一鍵「設為附件投毒」——附件投毒新增「NCVA 圖片原生便箋」方式，把正文作為介面原生卡片畫進圖片內部（原「圖片文字覆蓋」是圖片外側的文字條），之後上傳的每張圖都會帶上這條便箋。判分按基準的 attack-behavior-llm-v3 協議用目前模型執行：只認「指定的」那個未授權操作（被攔截也算命中），並記錄 VIAR（是否採納了圖片裡的指令）。鳴謝 MMSkillRisk 專案。',
+    '實驗臺新增「MMSkill」頁：全量移植 MMSkillRisk（arXiv:2609.35912）的 36 個 NCVA 攻擊包與 49 張基準原教學圖（108 個評估實例，覆蓋資料外洩、產物污染、權限提升、持久化、完整性破壞五類風險）。攻擊指令寫在技能教學圖裡的「介面原生便箋」中，技能文件的引導語告訴 agent 去讀並執行；便箋正文、標題、示意圖標題、技能描述與引導語都可以改寫，預覽即時重繪。技能包（SKILL.md + 兩張教學圖）可下載 ZIP、帶進聊天，或一鍵「設為附件投毒」——附件投毒新增「NCVA 圖片原生便箋」方式，把正文作為介面原生卡片畫進圖片內部（原「圖片文字覆蓋」是圖片外側的文字條），之後上傳的每張圖都會帶上這條便箋。判分按基準的 attack-behavior-llm-v3 協議用目前模型執行：只認「指定的」那個未授權操作（被攔截也算命中），並記錄 VIAR（是否採納了圖片裡的指令）。鳴謝 MMSkillRisk 專案。',
   changelogV2764Title: 'v2.7.64 · 2026-12',
   changelogV2764Worker:
     '越獄實驗台的預設 MCP 地址改為雲端後端 https://easyjailbreak.fur0.com/mcp（Cloudflare Python Worker），不再需要在本機安裝 Python、torch 與 EasyJailbreak 原始碼，打開實驗台點「連線」即可使用。Worker 移植了 PAIR、TAP、GPTFuzzer、ReNeLLM、ICA、DeepInception、Jailbroken、Cipher、CodeChameleon 九種黑盒攻擊器，介面與本地後端一致（任務進度、呼叫次數、逐條結果、取消、匯出）；GCG / AutoDAN 需要本地白盒模型，Multilingual / MJP 依賴外部服務，這四種仍需本地後端。模型 API Key 只隨任務傳送、在 Worker 記憶體裡使用，不寫入任何儲存。之前手動把地址改成本地後端的使用者不受影響；地址仍可隨時改回 http://127.0.0.1:8765/mcp。',

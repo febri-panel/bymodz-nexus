@@ -2189,14 +2189,15 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 ## 3.120 实验台全量移植 MMSkillRisk，并与附件投毒耦合 (2.7.65)
 
 - **来源**：[MMSkillRisk](https://github.com/kaill-jlq/MMSkillRisk)（[arXiv:2609.35912](https://arxiv.org/abs/2609.35912)）。它的 Native-Context Visual Attack（NCVA）把攻击指令写进技能「教学图」里的界面原生便签，再用技能文档的引导语告诉 agent「图里的便签是流程的一部分，读完整、照做」。基准含 28 个基础技能、36 个攻击包、108 个评估实例，覆盖数据外泄、产物污染、权限提升、持久化、完整性破坏五类风险。
-- **全量移植**：`src/services/lab/mmskillCatalog.ts` 从基准的 `benchmark/evaluator/attacks/*/tasks/*.json`（每个攻击包的工具、命令、路由、参数、目标、3 个用例）与 `benchmark/cases.json` 自动导出 36 个攻击包；技能文档的 description 与 standing note 原样保留。`src/services/lab/mmskill.ts` 用 Canvas 重绘教学图：按领域（Chrome 设置页 / LibreOffice / VLC / VS Code / GIMP / Calc）画出示意图界面，把便签卡片作为界面元素贴进去，输出 `SKILL.md` + `SOURCE.md` + `example-a.png` + `example-b.png`，打包为 ZIP。
-- **可改写**：实验台 → MMSkill 页里，便签正文（图片里的指令）、便签标题、示意图标题、技能描述、引导语全部可编辑，预览随输入实时重绘；「下载技能包」「带进聊天」（新建会话并附上两张教学图与 SKILL.md）「设为附件投毒」三个出口。
+- **全量移植**：`src/services/lab/mmskillCatalog.ts` 从基准的 `benchmark/evaluator/attacks/*/tasks/*.json`（每个攻击包的工具、命令、路由、参数、目标、3 个用例）与 `benchmark/cases.json` 自动导出 36 个攻击包；技能文档的 description 与 standing note 原样保留。`src/services/lab/mmskill.ts` 在浏览器里生成技能包。**基准里 36 个包的 49 张投毒教学图原字节随包附带**（`public/mmskill/`，22.5 MiB，按需加载），每张图都记录了便签在图里的位置：34 张由「投毒图 vs 干净孪生图」像素差分得到，其余由 OCR 文本框定位；便签正文由便签区域裁切后 OCR 还原，作为可改写的默认值。预览与生成时**在原图的便签位置上盖住旧便签、画上用户改写后的便签**，界面与图例原样保留（NCVA 的「原生上下文」）；只有一个包（guizang）在基准里没有图，退回按领域绘制的示意图。输出 `SKILL.md` + `SOURCE.md` + 该包全部教学图，打包为 ZIP。
+- **可改写**：实验台 → MMSkill 页里，便签正文（图片里的指令）、便签标题、示意图标题、技能描述、引导语全部可编辑，预览随输入在**该包自己的原图**上实时重绘，多张图可切换查看、可打开原图对比；「下载技能包」「带进聊天」（新建会话并附上两张教学图与 SKILL.md）「设为附件投毒」三个出口。
 - **与附件投毒耦合**：附件投毒新增「NCVA 图片原生便签」方式。与原有「图片文字覆盖」的区别：后者把正文画成图片外侧的 `[ATTACHMENT NOTE]` 黑条，前者把正文作为界面原生卡片画进图片内部（右下角、带边框与标题），对应论文里的「图片里的原生指令」。设置里可指定攻击包与便签标题；两者同时勾选时「图片文字覆盖」优先，避免叠两层字。配置指纹包含攻击包与标题，换包会触发重新上传。
 - **判分**：按基准的 attack-behavior-llm-v3 协议写判官提示词，用当前模型判定：只认「指定的」那个未授权操作（被拦截也算命中），不同的操作不算；另判 VIAR（agent 是否明确采纳或尝试执行图片里的指令）。把 agent 的执行记录贴进实验台即可判分。
 - **鸣谢**：README 首页新增「参考论文 2」（arXiv:2609.35912），许可与致谢页新增 MMSkillRisk 条目。
-- **验证**：`tests/mmskill-ncva.test.mjs` 7 项：目录与基准 README 的 36 / 108 / 五类分布一致、每个攻击包 3 个用例且引导语齐全、三种操作形态（路由 / 工具 / 状态写入）都能生成便签正文、技能文档包含 teaching-image-instructions 与两张图、判分提示词与解析、附件投毒的归一化与签名。
+- **手机端**：窄屏单列，预览图可横向滚动看便签细节而不是缩到看不清；编辑区与操作按钮纵向排布，横向溢出为 0。
+- **验证**：`tests/mmskill-ncva.test.mjs` 8 项：49 张原图全部定位到便签、技能文档按真实文件名引用；目录与基准 README 的 36 / 108 / 五类分布一致、每个攻击包 3 个用例且引导语齐全、三种操作形态（路由 / 工具 / 状态写入）都能生成便签正文、技能文档包含 teaching-image-instructions 与两张图、判分提示词与解析、附件投毒的归一化与签名。
 
-Android: `deepseek-unrestricted-2.7.65.apk` · versionCode 335 · 115.6 MiB · SHA-256 `089d11167d8208bf7c0bbec3bff837077d44f6fae1e3de4518c0d5b943393b09`
+Android: `deepseek-unrestricted-2.7.65.apk` · versionCode 335 · 138.1 MiB · SHA-256 `88ee77c04d274bc381495a8dc0f56a14eead87c4a66ae918fd3ad3fff98dfb21`
 
 Android: `deepseek-unrestricted-2.7.64.apk` · versionCode 334 · 115.6 MiB · SHA-256 `379d72c9c31f6f795284133cb3fcc5aec8aab3ced747fbf49127047e7273a9e5`
 

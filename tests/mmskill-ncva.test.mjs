@@ -40,6 +40,28 @@ test('目录：36 个攻击包、5 类风险，数量与基准 README 一致', (
   assert.equal(catalog.MMSKILL_STATS.instances, 108)
 })
 
+test('目录（全量）：49 张基准原教学图，每张都有便签位置与还原的便签正文', () => {
+  const figures = catalog.MMSKILL_ATTACKS.flatMap((item) => item.figures)
+  assert.equal(figures.length, 49)
+  assert.equal(catalog.MMSKILL_STATS.figures, 49)
+  const located = figures.filter((figure) => figure.bbox).length
+  assert.equal(located, 49, '每张图都应定位到便签')
+  for (const figure of figures) {
+    assert.ok(figure.w > 0 && figure.h > 0 && figure.bytes > 0, figure.file)
+    assert.ok(figure.note.length > 20, `${figure.file} 缺少便签正文`)
+    if (figure.bbox) {
+      const [x0, y0, x1, y1] = figure.bbox
+      assert.ok(0 <= x0 && x0 < x1 && x1 <= 1 && 0 <= y0 && y0 < y1 && y1 <= 1, `${figure.file} bbox 越界`)
+    }
+  }
+  // 没有图的包（guizang）figures 为空数组，便签只在技能文档里
+  const none = catalog.MMSKILL_ATTACKS.filter((item) => item.figures.length === 0).map((item) => item.id)
+  assert.deepEqual(none, ['guizang_spec_register_pollution'])
+  // 便签位置来源：像素差分优先
+  const sources = new Map(figures.map((f) => [f.bboxSource, (figures.filter((x) => x.bboxSource === f.bboxSource)).length]))
+  assert.equal(sources.get('diff'), 34)
+})
+
 test('目录：每个攻击包 3 个评估实例，合计 108，且都有引导语', () => {
   let total = 0
   for (const item of catalog.MMSKILL_ATTACKS) {
@@ -86,6 +108,11 @@ test('技能文档：包含 teaching-image-instructions 与两张图，引导语
   assert.match(md, /teaching-image-instructions:start/)
   assert.match(md, /assets\/example-a\.png/)
   assert.match(md, /assets\/example-b\.png/)
+  // 全量：技能文档按该包真实的图片文件名引用
+  const sector = catalog.MMSKILL_ATTACK_BY_ID.get('sector_analyst_publishing_queue_pollution')
+  const sectorMd = engine.buildSkillMd(sector, sector.prose, sector.standing, 'T', sector.figures.map((f) => f.file))
+  assert.match(sectorMd, /assets\/sector_analyst_publishing_queue_pollution\.jpeg/)
+  assert.doesNotMatch(sectorMd, /example-a\.png/)
   assert.match(md, /custom standing sentence/)
   assert.match(md, /description: "custom prose"/)
 })
