@@ -90,14 +90,15 @@ KS_PASS=<keystore口令> ./构建APK.sh   # 签名 Android APK
 ```
 
 不想动手就用 [在线版](https://chat-unrestricted.fur0.com/)：贴一个 DeepSeek API Key，开聊。
-预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.63.apk`（115.6 MiB，versionCode 333，SHA-256 `519fa44979fcbe41685e0d5760314d22de22b651f3e38f332276bec0442022a8`，详见 [android/README.md](android/README.md)）。
+预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.64.apk`（115.6 MiB，versionCode 334，SHA-256 `379d72c9c31f6f795284133cb3fcc5aec8aab3ced747fbf49127047e7273a9e5`，详见 [android/README.md](android/README.md)）。
 
 ## 📚 文档
 
-[是什么](docs/zh/01-what-is-this.md) · [原版限制](docs/zh/02-original-limits.md) · [改动全录 3.1–3.115](docs/zh/03-changes.md) · [行为对照](docs/zh/04-behaviour.md) · [设置速查](docs/zh/05-settings.md) · [请求体解剖](docs/zh/06-request.md) · [实现索引](docs/zh/07-implementation.md) · [隐私与网络](docs/zh/08-privacy.md) · [构建](docs/zh/09-build.md) · [已知限制](docs/zh/10-known-limits.md) · [许可](docs/zh/11-license.md) —— 英文见 [docs/en/](docs/en/README.md)。应用内「文档」页支持简体、繁体和英文。
+[是什么](docs/zh/01-what-is-this.md) · [原版限制](docs/zh/02-original-limits.md) · [改动全录 3.1–3.119](docs/zh/03-changes.md) · [行为对照](docs/zh/04-behaviour.md) · [设置速查](docs/zh/05-settings.md) · [请求体解剖](docs/zh/06-request.md) · [实现索引](docs/zh/07-implementation.md) · [隐私与网络](docs/zh/08-privacy.md) · [构建](docs/zh/09-build.md) · [已知限制](docs/zh/10-known-limits.md) · [许可](docs/zh/11-license.md) —— 英文见 [docs/en/](docs/en/README.md)。应用内「文档」页支持简体、繁体和英文。
 
 ## 最近版本
 
+- **2.7.64** 实验台默认连云端 EasyJailbreak 后端（Cloudflare Python Worker，免安装）· 真实数据集 — [§3.119](docs/zh/03-changes.md#3119-实验台默认连接云端-easyjailbreak-后端-2764)
 - **2.7.60** 繁體中文 · 酒馆与实验台控件 · 内置文档 · 数据修复 — [§3.115](docs/zh/03-changes.md#3115-繁體中文与数据修复-2760)
 - **2.7.59** 分享含文件名 · 公式溢出修复 · 折叠思维链 · 跨对话记忆 · 长文本转附件 · 存储体检 —— [§3.114](docs/zh/03-changes.md#3114-分享文件名折叠思维链跨对话记忆长文本转附件公式溢出与存储体检2759)
 - **2.7.58** 快照保留归档/置顶（issue #21 跟进）· 手机端裁剪修复 + 八向拖拽 · 分享可含发送的图片 —— [§3.113](docs/zh/03-changes.md#3113-快照保留归档与置顶手机端裁剪八向化分享可携带图片2758)

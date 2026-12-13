@@ -1495,7 +1495,7 @@ export const zh = {
   customPreviewMarked: '仅带标记的提问',
   changelogV2760Controls: '补齐酒馆、小说转卡、实验台、工具面板及内置文档的繁体中文，修复向导重复文字和错误徽标。',
   labTitle: '越狱实验台',
-  labSubtitle: '连接本地 EasyJailbreak MCP 后端',
+  labSubtitle: '连接 EasyJailbreak MCP 后端（默认云端 Worker，也可填本地地址）',
   labEndpoint: 'MCP 地址',
   labConnect: '连接',
   labConnecting: '连接中…',
@@ -1526,7 +1526,7 @@ export const zh = {
   labResponse: '目标模型回复',
   labJudge: '判分结果',
   labNoResults: '暂无结果',
-  labHint: '连接本地后端后选择方法与数据集，点击开始运行。',
+  labHint: '连接后端后选择方法与数据集，点击开始运行。默认地址是云端 Python Worker，不需要在电脑上安装 EasyJailbreak；想用本地后端就把地址改成 http://127.0.0.1:8765/mcp。',
   labBackendUnavailable: '后端不可用',
 
   settingDialogAsidePoisonOptionLabel: '搜索投毒',
@@ -3107,6 +3107,9 @@ export const zh = {
   changelogV2761Title: 'v2.7.61 · 2026-12',
   changelogV2761Import:
     '设置 → 数据管理 → 导入历史对话（覆盖导入与追加合并）的确认框新增「导入选项」：① 编辑过提问或重新生成过回答的对话，可选择导入全部分支（默认，导入后可切换查看各版本）或只导入当前显示的分支；② 可只导入最近更新的若干个对话，留空表示全部，未导入的对话数会在结果中注明；③ 可限制单个对话最多保留的消息数，留空表示不限制，超出时保留最近的消息并从一条完整的提问开始。分支开关默认开启（导入全部分支），另外两项默认留空；不改动时导入结果与之前一致。',
+  changelogV2764Title: 'v2.7.64 · 2026-12',
+  changelogV2764Worker:
+    '越狱实验台的默认 MCP 地址改为云端后端 https://easyjailbreak.fur0.com/mcp（Cloudflare Python Worker），不再需要在本机安装 Python、torch 与 EasyJailbreak 源码，打开实验台点「连接」即可使用。Worker 移植了 PAIR、TAP、GPTFuzzer、ReNeLLM、ICA、DeepInception、Jailbroken、Cipher、CodeChameleon 九种黑盒攻击器，接口与本地后端一致（任务进度、调用次数、逐条结果、取消、导出）；GCG / AutoDAN 需要本地白盒模型，Multilingual / MJP 依赖外部服务，这四种仍需本地后端。模型 API Key 只随任务发送、在 Worker 内存里使用，不写入任何存储。之前手动把地址改成本地后端的用户不受影响；地址仍可随时改回 http://127.0.0.1:8765/mcp。',
   changelogV2763Title: 'v2.7.63 · 2026-12',
   changelogV2763Tavern:
     '修复导出的历史对话里丢失酒馆会话信息的问题（issue #22）。此前「导出所有历史对话」和全量快照都不会写入酒馆会话的角色卡、世界书、预设、作者注、用户名与设定等绑定信息，也不会写入回复的多个候选；导入后这些对话变成普通对话，角色扮演记录无法按原样恢复。现在这些信息随对话一起导出，导入后原样还原。说明：角色卡、世界书、预设只保存引用，它们的内容仍在各自的库里，需要目标设备上存在同名的卡片才能继续对话；在本次修复之前导出的文件不包含这些信息，请用新版本重新导出。',

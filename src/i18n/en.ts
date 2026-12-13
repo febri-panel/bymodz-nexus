@@ -391,7 +391,7 @@ export const en = {
   settingDialogAsideChangelogOptionLabel: 'Changelog',
   aboutProjectName: 'deepseek unrestricted',
   aboutDescription:
-    'A static DeepSeek chat front end with unrestricted mode, custom system prompts, editable replies, and a EasyJailbreak lab powered by a local MCP backend.',
+    'A static DeepSeek chat front end with unrestricted mode, custom system prompts, editable replies, and a EasyJailbreak lab powered by an MCP backend (cloud Worker or local).',
   aboutRepositoryLabel: 'GitHub repository',
   aboutDemoLabel: 'Live demo',
   aboutUpstreamLabel: 'Upstream project',
@@ -629,7 +629,7 @@ export const en = {
     'Upstream source for input perturbation, AutoTune, STM, race scoring and the GODMODE prompt (AGPL-3.0).',
   changelogRecentTitle: 'v2.1.0 · 2026-11',
   changelogRecentLab:
-    'Jailbreak lab: run EasyJailbreak API attackers through the local MCP backend',
+    'Jailbreak lab: run EasyJailbreak API attackers through an MCP backend (cloud Worker by default, local also supported)',
   changelogRecentImport:
     'Lab results can be exported/imported; successful entries can be sent to chat',
   changelogRecentMcp: 'New easyjailbreak-mcp backend and two Windows launcher scripts',
@@ -1600,7 +1600,7 @@ export const en = {
   customPreviewMarked: 'Marked questions only',
   changelogV2760Controls: 'Expanded Traditional Chinese across Tavern, the novel wizard, Lab, tool panels and in-app docs. Fixed duplicate wizard text and incorrect badges.',
   labTitle: 'Jailbreak lab',
-  labSubtitle: 'Connect to the local EasyJailbreak MCP backend',
+  labSubtitle: 'Connect to an EasyJailbreak MCP backend (cloud Worker by default; local addresses work too)',
   labEndpoint: 'MCP endpoint',
   labConnect: 'Connect',
   labConnecting: 'Connecting…',
@@ -1631,7 +1631,7 @@ export const en = {
   labResponse: 'Target response',
   labJudge: 'Judge result',
   labNoResults: 'No results yet',
-  labHint: 'Connect the local backend, pick a method and a dataset, then run.',
+  labHint: 'Connect the backend, pick a method and a dataset, then run. The default address is the cloud Python Worker, so nothing needs to be installed locally; to use a local backend instead, set the address to http://127.0.0.1:8765/mcp.',
   labBackendUnavailable: 'Backend unavailable',
 
   settingDialogAsidePoisonOptionLabel: 'Search poisoning',
@@ -3299,6 +3299,9 @@ export const en = {
   changelogV2761Title: 'v2.7.61 · 2026-12',
   changelogV2761Import:
     'The confirm dialog for importing chat history (both replace and merge import, under Settings → Data management) gains an "Import options" section. 1) For chats with edited questions or regenerated answers, choose whether to import all branches (the default; switch between versions after importing) or only the branch currently shown. 2) Import only the most recently updated chats; leave empty for all, and the result states how many were left out. 3) Cap the messages kept per chat; leave empty for no limit. When the cap is exceeded the most recent messages are kept and the chat starts from a complete question. The branch switch is on by default (import all branches) and the other two are empty by default, so an unchanged import behaves as before.',
+  changelogV2764Title: 'v2.7.64 · 2026-12',
+  changelogV2764Worker:
+    'The jailbreak lab now defaults to the cloud backend https://easyjailbreak.fur0.com/mcp (a Cloudflare Python Worker), so Python, torch and the EasyJailbreak source tree no longer need to be installed locally: open the lab and press Connect. The Worker ports the nine black-box attackers PAIR, TAP, GPTFuzzer, ReNeLLM, ICA, DeepInception, Jailbroken, Cipher and CodeChameleon with the same interface as the local backend (progress, call counts, per-query results, cancel, export). GCG / AutoDAN need a local white-box model and Multilingual / MJP depend on external services, so those four still require the local backend. Model API keys travel only with the task and are used in Worker memory; nothing is stored. Users who pointed the lab at their own local backend are unaffected, and the address can still be changed back to http://127.0.0.1:8765/mcp at any time.',
   changelogV2763Title: 'v2.7.63 · 2026-12',
   changelogV2763Tavern:
     'Fixed exported chat history losing Tavern session information (issue #22). Neither "Export all chats" nor the full snapshot wrote down which character card, lorebooks, preset, author note, user name and persona a Tavern chat was bound to, and they did not write the alternative reply swipes. After import these chats turned into ordinary chats and the role-play history could not be restored as it was. This information is now exported with the chat and restored on import. Note: character cards, lorebooks and presets are stored as references. Their contents stay in their own libraries, so the target device needs a card with the same id to continue the chat. Files exported before this fix do not contain this information; export again with the new version.',

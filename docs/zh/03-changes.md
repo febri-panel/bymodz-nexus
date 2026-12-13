@@ -2175,4 +2175,17 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **限制**：绑定只记录引用，角色卡、世界书、预设的内容仍在各自的库里。换到另一台设备时，目标设备需要先有相同 id 的卡片，导入后的对话才能按原样继续。在本次修复之前导出的文件不含这些信息，需要用新版本重新导出。
 - **测试**：新增 `tests/history-tavern-export.test.mjs` 16 项，覆盖导出字段、往返还原、旧格式与官方格式兼容、字段损坏时的容错、与导入选项叠加，以及用真实 ZIP 走完整导入流程的端到端用例。
 
+## 3.119 实验台默认连接云端 EasyJailbreak 后端 (2.7.64)
+
+- **背景**：实验台此前只能连本地 `mcp-server`，要用它得先装 Python、torch、datasets、fastchat 与 EasyJailbreak 源码，门槛高；手机端更是只能连局域网里的电脑。
+- **云端后端**：新增 `easyjailbreak-worker/`，把 EasyJailbreak 的九种黑盒攻击器（PAIR、TAP、GPTFuzzer、ReNeLLM、ICA、DeepInception、Jailbroken、Cipher、CodeChameleon）移植成纯 Python 异步实现，部署为 Cloudflare Python Worker（Pyodide），地址 `https://easyjailbreak.fur0.com/mcp`。原版顶层 `import easyjailbreak` 依赖 torch / numpy / datasets，Worker 上没有这些包，所以只搬了黑盒攻击器实际用到的模块；`numpy` 的洗牌与开方用 `random` / `math` 等价替换，Cipher 的统计去掉 pandas。
+- **接口**：MCP Streamable HTTP，工具名与参数与本地后端一致（`health` / `list_methods` / `list_datasets` / `start_attack` / `get_job` / `list_jobs` / `cancel_job` / `load_dataset_queries` / `export_job`），实验台前端除默认地址外无需改动。任务在 Durable Object 里用 `asyncio.create_task` + `ctx.waitUntil` 跑，每条 query 完成即写回 storage，`get_job` 读快照。
+- **实验台**：默认 MCP 地址改为 `https://easyjailbreak.fur0.com/mcp`；曾把旧默认值 `http://127.0.0.1:8765/mcp` 存进本地的用户升级后自动迁到新默认值，手动改过其它地址的不受影响，地址随时可以改回本地后端。
+- **密钥**：模型 API Key 只随 `start_attack` 请求发送、在 Worker 的任务协程内存里使用；写入 Durable Object storage 时剔除 `models` 字段，不落盘、不记日志。
+- **仍需本地后端**：GCG / AutoDAN 需要本地白盒模型，Multilingual / MJP 依赖 Google 翻译 / 文心一言模板，这四种在 Worker 版标记为不可用，`start_attack` 会直接返回原因。
+- **数据集**：Worker 不带 `datasets` 库，改为直接请求 `hf-mirror.com` 上的数据集文件；拿不到时回退到内置的 10 条通用测试语句（与本地后端的回退一致）。
+- **验证**：`easyjailbreak-worker/tests/selftest.py` 在 MockModel 下跑通 9 个攻击器并核对 attack / target / judge 调用计数；`tests/e2e.py` 对本地 `pywrangler dev` 走完 `initialize → tools/list → start_attack → get_job → list_jobs → export_job → cancel_job` 与错误路径；线上用 curl 核对 `/health` 与 `initialize`。
+
+Android: `deepseek-unrestricted-2.7.64.apk` · versionCode 334 · 115.6 MiB · SHA-256 `379d72c9c31f6f795284133cb3fcc5aec8aab3ced747fbf49127047e7273a9e5`
+
 Android: `deepseek-unrestricted-2.7.63.apk` · versionCode 333 · 115.6 MiB · SHA-256 `519fa44979fcbe41685e0d5760314d22de22b651f3e38f332276bec0442022a8`

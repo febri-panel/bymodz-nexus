@@ -905,7 +905,7 @@ const zh: DocsDoc = {
         {
           type: 'ul',
           items: [
-            '实验台：连接本地 easyjailbreak-mcp 后端，跑 EasyJailbreak 攻击器；结果可导出、可一键导入聊天。',
+            '实验台：默认连接云端 EasyJailbreak 后端（https://easyjailbreak.fur0.com/mcp，Cloudflare Python Worker，无需本地安装），也可改填本地 easyjailbreak-mcp 地址；结果可导出、可一键导入聊天。',
             '多路赛跑：同一问题用多套提示词并发请求，按综合分选优；变体赛跑会先批量改写问题。',
             '工作区：浏览器里的虚拟文件库，虚拟机与模型共享；可以在设置里导入导出 zip。',
           ],
@@ -1132,7 +1132,7 @@ const zh: DocsDoc = {
             ['WebLLM', '在浏览器里用 WebGPU 直接跑模型权重'],
             ['MLC-LLM', '自建的 MLC 推理服务，通过 REST 调用'],
             ['Files API', 'DeepSeek 的文件上传接口，附件以 file_id 被引用'],
-            ['MCP', 'Model Context Protocol，实验台用它连接本地 easyjailbreak 后端'],
+            ['MCP', 'Model Context Protocol，实验台用它连接 EasyJailbreak 后端（默认云端 Worker，也可本地）'],
             ['Wisp', 'Unkernel 联网用的 WebSocket 代理协议'],
             ['9p', 'Unkernel 与聊天工作区之间的文件共享协议，挂载在 /mnt/workspace'],
             ['JSPI', 'JavaScript Promise Integration，Unkernel 内核运行所需'],
@@ -2157,7 +2157,7 @@ const en: DocsDoc = {
         {
           type: 'ul',
           items: [
-            'Lab: connects to a local easyjailbreak-mcp backend and runs EasyJailbreak attackers; results can be exported or imported into chat.',
+            'Lab: connects to the EasyJailbreak backend at https://easyjailbreak.fur0.com/mcp by default (a Cloudflare Python Worker, nothing to install locally) or to a local easyjailbreak-mcp address; results can be exported or imported into chat.',
             'Race: send one question through several prompt combos in parallel and keep the best score; variant race rewrites the question first.',
             'Workspace: a virtual file library shared with VMs and the model, importable / exportable as a zip in Settings.',
           ],
@@ -2389,7 +2389,7 @@ const en: DocsDoc = {
             ['Files API', 'DeepSeek file upload API; attachments are referenced by file_id'],
             [
               'MCP',
-              'Model Context Protocol; the lab uses it to reach a local easyjailbreak backend',
+              'Model Context Protocol; the lab uses it to reach the EasyJailbreak backend (cloud Worker by default, local also supported)',
             ],
             ['Wisp', 'The WebSocket proxy protocol used by Unkernel networking'],
             [

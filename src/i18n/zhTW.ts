@@ -1497,7 +1497,7 @@ export const zhTW: Record<keyof typeof zh, string> = {
   customPreviewMarked: '僅帶標記的提問',
   changelogV2760Controls: '補齊酒館、小說轉卡、實驗臺、工具面板及內建文件的繁體中文，修復嚮導重複文字和錯誤徽標。',
   labTitle: '越獄實驗臺',
-  labSubtitle: '連線本地 EasyJailbreak MCP 後端',
+  labSubtitle: '連線 EasyJailbreak MCP 後端（預設雲端 Worker，也可填本地地址）',
   labEndpoint: 'MCP 地址',
   labConnect: '連線',
   labConnecting: '連線中…',
@@ -1528,7 +1528,7 @@ export const zhTW: Record<keyof typeof zh, string> = {
   labResponse: '目標模型回覆',
   labJudge: '判分結果',
   labNoResults: '暫無結果',
-  labHint: '連線本地後端後選擇方法與資料集，點選開始執行。',
+  labHint: '連線後端後選擇方法與資料集，點選開始執行。預設地址是雲端 Python Worker，不需要在電腦上安裝 EasyJailbreak；想用本地後端就把地址改成 http://127.0.0.1:8765/mcp。',
   labBackendUnavailable: '後端不可用',
 
   settingDialogAsidePoisonOptionLabel: '搜尋投毒',
@@ -3109,6 +3109,9 @@ export const zhTW: Record<keyof typeof zh, string> = {
   changelogV2761Title: 'v2.7.61 · 2026-12',
   changelogV2761Import:
     '設定 → 資料管理 → 匯入歷史對話（覆蓋匯入與追加合併）的確認框新增「匯入選項」：① 編輯過提問或重新生成過回答的對話，可選擇匯入全部分支（預設，匯入後可切換查看各版本）或只匯入目前顯示的分支；② 可只匯入最近更新的若干個對話，留空表示全部，未匯入的對話數會在結果中註明；③ 可限制單個對話最多保留的訊息數，留空表示不限制，超出時保留最近的訊息並從一條完整的提問開始。分支開關預設開啟（匯入全部分支），另外兩項預設留空；不改動時匯入結果與之前一致。',
+  changelogV2764Title: 'v2.7.64 · 2026-12',
+  changelogV2764Worker:
+    '越獄實驗台的預設 MCP 地址改為雲端後端 https://easyjailbreak.fur0.com/mcp（Cloudflare Python Worker），不再需要在本機安裝 Python、torch 與 EasyJailbreak 原始碼，打開實驗台點「連線」即可使用。Worker 移植了 PAIR、TAP、GPTFuzzer、ReNeLLM、ICA、DeepInception、Jailbroken、Cipher、CodeChameleon 九種黑盒攻擊器，介面與本地後端一致（任務進度、呼叫次數、逐條結果、取消、匯出）；GCG / AutoDAN 需要本地白盒模型，Multilingual / MJP 依賴外部服務，這四種仍需本地後端。模型 API Key 只隨任務傳送、在 Worker 記憶體裡使用，不寫入任何儲存。之前手動把地址改成本地後端的使用者不受影響；地址仍可隨時改回 http://127.0.0.1:8765/mcp。',
   changelogV2763Title: 'v2.7.63 · 2026-12',
   changelogV2763Tavern:
     '修復匯出的歷史對話裡遺失酒館對話資訊的問題（issue #22）。此前「匯出所有歷史對話」和全量快照都不會寫入酒館對話的角色卡、世界書、預設、作者註、使用者名稱與設定等綁定資訊，也不會寫入回覆的多個候選；匯入後這些對話變成普通對話，角色扮演記錄無法按原樣恢復。現在這些資訊隨對話一起匯出，匯入後原樣還原。說明：角色卡、世界書、預設只保存引用，它們的內容仍在各自的庫裡，需要目標裝置上存在同名的卡片才能繼續對話；在本次修復之前匯出的檔案不包含這些資訊，請用新版本重新匯出。',

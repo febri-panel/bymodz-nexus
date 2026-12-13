@@ -26,3 +26,9 @@ mcp-server/.venv/
 mcp-server/.cache/
 mcp-server/logger.log
 mcp-server/*.jsonl
+
+# easyjailbreak-worker（Cloudflare Python Worker）
+easyjailbreak-worker/node_modules/
+easyjailbreak-worker/.venv*/
+easyjailbreak-worker/python_modules/
+easyjailbreak-worker/.wrangler/

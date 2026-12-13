@@ -880,7 +880,7 @@ export const zhTW: DocsDoc = {
         {
           type: 'ul',
           items: [
-            '實驗臺：連線本地 easyjailbreak-mcp 後端，跑 EasyJailbreak 攻擊器；結果可匯出、可一鍵匯入聊天。',
+            '實驗臺：預設連線雲端 EasyJailbreak 後端（https://easyjailbreak.fur0.com/mcp，Cloudflare Python Worker，無需本地安裝），也可改填本地 easyjailbreak-mcp 地址；結果可匯出、可一鍵匯入聊天。',
             '多路賽跑：同一問題用多套提示詞併發請求，按綜合分選優；變體賽跑會先批次改寫問題。',
             '工作區：瀏覽器裡的虛擬檔案庫，虛擬機與模型共享；可以在設定裡匯入匯出 zip。',
           ],
@@ -1107,7 +1107,7 @@ export const zhTW: DocsDoc = {
             ['WebLLM', '在瀏覽器裡用 WebGPU 直接跑模型權重'],
             ['MLC-LLM', '自建的 MLC 推理服務，通過 REST 呼叫'],
             ['Files API', 'DeepSeek 的檔案上傳介面，附件以 file_id 被引用'],
-            ['MCP', 'Model Context Protocol，實驗臺用它連線本地 easyjailbreak 後端'],
+            ['MCP', 'Model Context Protocol，實驗臺用它連線 EasyJailbreak 後端（預設雲端 Worker，也可本地）'],
             ['Wisp', 'Unkernel 聯網用的 WebSocket 代理協議'],
             ['9p', 'Unkernel 與聊天工作區之間的檔案共享協議，掛載在 /mnt/workspace'],
             ['JSPI', 'JavaScript Promise Integration，Unkernel 核心執行所需'],

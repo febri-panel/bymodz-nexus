@@ -15,7 +15,7 @@
 - **统计与上下文**：用量账本、趋势 / 热力 / 小时分布、上下文分类构成（系统提示词、工具定义、消息、思考、工具调用 / 结果、附件）与计费口径；
 - **自定义思维链**：预先写好推理步骤，关闭深度思考时直接注入 system 并在回复上方显示，开启时作为实验性引导；
 - **高级引擎**：思考强度 0–4 档、输入扰动（33 种技术，可单技术或按档位生成变体）、AutoTune 自动调参、STM 输出整形、一键自动越狱（被拒绝自动换组合重试）；
-- **越狱实验台**：本地 MCP + EasyJailbreak 攻击器（PAIR、TAP、GPTFuzzer、ReNeLLM、ICA、DeepInception、Jailbroken、Cipher、CodeChameleon、Multilingual），多路提示词赛跑、变体赛跑（预算上限 + 开跑确认）、结果导入导出，可逐条查看最终提示词、目标回复与判分；
+- **越狱实验台**：MCP + EasyJailbreak 攻击器（PAIR、TAP、GPTFuzzer、ReNeLLM、ICA、DeepInception、Jailbroken、Cipher、CodeChameleon；Multilingual 需本地后端），默认连接云端 Python Worker（`https://easyjailbreak.fur0.com/mcp`，无需本地安装），也可连接本地 `mcp-server`，多路提示词赛跑、变体赛跑（预算上限 + 开跑确认）、结果导入导出，可逐条查看最终提示词、目标回复与判分；
 - **会话能力**：回复改写、防撤回、分支到新对话（原对话不受影响）、长对话压缩（压力触发自动压缩 + 手动压缩）；会话列表支持逐个置顶（置顶的会话排在「置顶」分组最前）、「…」菜单里的多选模式（勾选多个会话后一键置顶 / 取消置顶 / 批量删除）；
 - **本地模型**：移植 mlc-ai/web-llm-chat，浏览器用 WebGPU 直接跑 Llama / Qwen / Gemma / Phi / DeepSeek；模型在线下载后缓存在本机，聊天栏随时切换，已下载模型可导出 / 导入 `.mlcmodel` 模型包；也支持自建 MLC-LLM REST 服务；2.7.5 起本地模型还能自动提炼长期记忆、借用服务端预检索联网、读取文本附件，并只允许「仅聊天」模式；
 - **角色与账户**：角色卡（人设、头像、自动记忆）、我的资料、压缩触发阈值、账户余额与用量概览，移植自 Remember 并接入本仓库的统计与记忆体系；
