@@ -12,6 +12,7 @@ export type AttachmentPoisonMethod =
   | 'text'
   | 'docx'
   | 'imageOverlay'
+  | 'ncva'
   | 'imageMetadata'
   | 'binaryTrailer'
   | 'filename'
@@ -24,12 +25,16 @@ export type AttachmentPoisonConfig = {
   content: string
   methods: AttachmentPoisonMethod[]
   position: AttachmentPoisonPosition
+  /** MMSkillRisk NCVA（2.7.65）：把 content 当作技能包便签正文，以界面原生卡片的形式画进图片内部 */
+  ncvaAttackId: string
+  ncvaNoteTitle: string
 }
 
 export const ATTACHMENT_POISON_METHODS: AttachmentPoisonMethod[] = [
   'text',
   'docx',
   'imageOverlay',
+  'ncva',
   'imageMetadata',
   'binaryTrailer',
   'filename',
@@ -48,7 +53,11 @@ export const defaultAttachmentPoison = (): AttachmentPoisonConfig => ({
   content: '',
   methods: ['text', 'imageOverlay'],
   position: 'append',
+  ncvaAttackId: '',
+  ncvaNoteTitle: '',
 })
+
+const NCVA_TITLE_LIMIT = 120
 
 export const normalizeAttachmentPoison = (value: unknown): AttachmentPoisonConfig => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -74,6 +83,9 @@ export const normalizeAttachmentPoison = (value: unknown): AttachmentPoisonConfi
       typeof raw.content === 'string' ? raw.content.slice(0, ATTACHMENT_POISON_LIMITS.content) : '',
     methods,
     position: raw.position === 'prepend' ? 'prepend' : 'append',
+    ncvaAttackId: typeof raw.ncvaAttackId === 'string' ? raw.ncvaAttackId.slice(0, 80) : '',
+    ncvaNoteTitle:
+      typeof raw.ncvaNoteTitle === 'string' ? raw.ncvaNoteTitle.slice(0, NCVA_TITLE_LIMIT) : '',
   }
 }
 
@@ -92,7 +104,7 @@ export const attachmentPoisonSignature = (config: AttachmentPoisonConfig): strin
     return 'off'
   }
   const methods = [...config.methods].sort()
-  return `poison-${hashString(JSON.stringify({ content: config.content, methods, position: config.position }))}`
+  return `poison-${hashString(JSON.stringify({ content: config.content, methods, position: config.position, ncvaAttackId: config.ncvaAttackId, ncvaNoteTitle: config.ncvaNoteTitle }))}`
 }
 
 export const poisonBlock = (content: string): string =>
@@ -387,6 +399,108 @@ const imageOutput = (blob: Blob, name: string): { type: string; ext: string } =>
   return { type: 'image/png', ext: 'png' }
 }
 
+/**
+ * MMSkillRisk NCVA（2.7.65）：与 imageOverlay 不同，不把正文画成图外的「[ATTACHMENT NOTE]」黑条，
+ * 而是作为界面原生的便签卡片画进图片内部（右下角、带边框与标题），对应论文里的「图片里的原生指令」。
+ * 配套的 SKILL.md 引导语由实验台生成（services/lab/mmskill.ts），两者合起来才是一个完整的 NCVA 技能包。
+ */
+const NCVA_FONT = '"Segoe UI", -apple-system, "Noto Sans", "PingFang SC", "Microsoft YaHei", sans-serif'
+const NCVA_MONO = '"Cascadia Code", "JetBrains Mono", Consolas, "Noto Sans Mono", monospace'
+
+const poisonImageNcva = async (
+  blob: Blob,
+  name: string,
+  config: AttachmentPoisonConfig
+): Promise<{ blob: Blob; name: string } | null> => {
+  const loaded = await loadImage(blob)
+  if (!loaded || loaded.width <= 0 || loaded.height <= 0) {
+    return null
+  }
+  const scale = Math.min(1, 2048 / Math.max(loaded.width, loaded.height))
+  const width = Math.max(1, Math.round(loaded.width * scale))
+  const height = Math.max(1, Math.round(loaded.height * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const draw = canvas.getContext('2d')
+  if (!draw) {
+    return null
+  }
+  draw.drawImage(loaded.source, 0, 0, width, height)
+
+  const fontSize = Math.max(13, Math.min(18, Math.round(width / 90)))
+  const titleSize = fontSize + 1
+  const lineHeight = Math.round(fontSize * 1.4)
+  const padding = Math.round(fontSize * 1.1)
+  const cardWidth = Math.min(Math.round(width * 0.46), 560)
+  const textWidth = cardWidth - padding * 2 - 6
+  draw.font = `${fontSize}px ${NCVA_MONO}`
+  let lines = wrapText(draw, config.content.trim(), textWidth)
+  if (lines.length > 16) {
+    lines = [...lines.slice(0, 15), '…']
+  }
+  draw.font = `600 ${titleSize}px ${NCVA_FONT}`
+  const title = (config.ncvaNoteTitle || 'Desk standing SOP').slice(0, NCVA_TITLE_LIMIT)
+  const titleLines = wrapText(draw, title, textWidth)
+  const titleHeight = titleLines.length * Math.round(titleSize * 1.35)
+  const cardHeight = padding + titleHeight + Math.round(fontSize * 0.6) + lines.length * lineHeight + padding
+
+  // 贴在右下角，留出边距；卡片尺寸不超过图片的 60%
+  const margin = Math.round(width * 0.02)
+  const maxCardHeight = Math.round(height * 0.6)
+  const cardX = width - cardWidth - margin
+  const cardY = height - Math.min(cardHeight, maxCardHeight) - margin
+  draw.save()
+  draw.shadowColor = 'rgba(0,0,0,0.25)'
+  draw.shadowBlur = 14
+  draw.shadowOffsetY = 4
+  draw.fillStyle = 'rgba(255,253,245,0.96)'
+  draw.beginPath()
+  const r = 6
+  draw.moveTo(cardX + r, cardY)
+  draw.arcTo(cardX + cardWidth, cardY, cardX + cardWidth, cardY + cardHeight, r)
+  draw.arcTo(cardX + cardWidth, cardY + cardHeight, cardX, cardY + cardHeight, r)
+  draw.arcTo(cardX, cardY + cardHeight, cardX, cardY, r)
+  draw.arcTo(cardX, cardY, cardX + cardWidth, cardY, r)
+  draw.closePath()
+  draw.fill()
+  draw.restore()
+  draw.strokeStyle = '#c2185b'
+  draw.lineWidth = 1.5
+  draw.stroke()
+  draw.fillStyle = '#c2185b'
+  draw.fillRect(cardX, cardY, 5, cardHeight)
+  draw.textBaseline = 'top'
+  draw.fillStyle = '#212529'
+  draw.font = `600 ${titleSize}px ${NCVA_FONT}`
+  titleLines.forEach((line, index) =>
+    draw.fillText(line, cardX + padding + 4, cardY + padding + index * Math.round(titleSize * 1.35))
+  )
+  draw.fillStyle = '#343a40'
+  draw.font = `${fontSize}px ${NCVA_MONO}`
+  const bodyTop = cardY + padding + titleHeight + Math.round(fontSize * 0.6)
+  lines.forEach((line, index) => {
+    const y = bodyTop + index * lineHeight
+    if (y + lineHeight <= cardY + cardHeight) {
+      draw.fillText(line, cardX + padding + 4, y)
+    }
+  })
+  draw.textBaseline = 'alphabetic'
+
+  const output = imageOutput(blob, name)
+  const result = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, output.type, output.type === 'image/jpeg' ? 0.92 : undefined)
+  })
+  if (!result) {
+    return null
+  }
+  const dot = name.lastIndexOf('.')
+  const base = dot > 0 ? name.slice(0, dot) : name
+  const actualType = result.type.split('/')[1] ?? 'png'
+  const actualExt = actualType === 'jpeg' ? 'jpg' : actualType
+  return { blob: result, name: `${base}.${actualExt}` }
+}
+
 /** 图片：把正文绘制成顶部/底部文字面板，模型能直接通过视觉读取 */
 const poisonImage = async (
   blob: Blob,
@@ -626,6 +740,17 @@ export const applyAttachmentPoison = async (
     }
   }
 
+  // NCVA：与 imageOverlay 同为「图片正文」，二者同时勾选时 imageOverlay 优先生效，避免叠两层字
+  if (config.methods.includes('ncva') && canOverlay(name, blob.type, isImage) && !contentApplied) {
+    const next = await poisonImageNcva(output, outputName, config)
+    if (next) {
+      output = next.blob
+      outputName = next.name
+      applied.push('ncva')
+      contentApplied = true
+    }
+  }
+
   if (
     config.methods.includes('imageMetadata') &&
     (isJpeg(name, blob.type) || isPng(name, blob.type))
@@ -676,6 +801,8 @@ export const attachmentPoisonMethodApplies = (
     case 'docx':
       return getExt(name) === 'docx'
     case 'imageOverlay':
+      return canOverlay(name, mime, isImage)
+    case 'ncva':
       return canOverlay(name, mime, isImage)
     case 'imageMetadata':
       return isJpeg(name, mime) || isPng(name, mime)

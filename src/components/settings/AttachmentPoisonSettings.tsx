@@ -7,6 +7,7 @@ import {
   type AttachmentPoisonMethod,
 } from '../../services/attachmentPoison.js'
 import { setAttachmentPoison, useSettings } from '../../services/settings.js'
+import { MMSKILL_ATTACKS } from '../../services/lab/mmskillCatalog.js'
 import { Select } from '../base/Select.js'
 import { Switch } from '../base/Switch.js'
 import styles from './Settings.module.css'
@@ -28,6 +29,10 @@ const METHOD_KEYS = {
   imageOverlay: {
     label: 'attachmentPoisonMethodImageOverlay',
     description: 'attachmentPoisonMethodImageOverlayDescription',
+  },
+  ncva: {
+    label: 'attachmentPoisonMethodNcva',
+    description: 'attachmentPoisonMethodNcvaDescription',
   },
   imageMetadata: {
     label: 'attachmentPoisonMethodImageMetadata',
@@ -147,6 +152,45 @@ export const AttachmentPoisonSettings = () => {
             })}
             {config.methods.length === 0 ? (
               <div className={styles.poisonEmpty}>{t('attachmentPoisonNoMethods')}</div>
+            ) : null}
+            {config.methods.includes('ncva') ? (
+              <>
+                <Cell
+                  label={t('attachmentPoisonNcvaAttack')}
+                  description={t('attachmentPoisonNcvaAttackDescription')}
+                  action={
+                    <Select
+                      ariaLabel={t('attachmentPoisonNcvaAttack')}
+                      value={config.ncvaAttackId}
+                      options={[
+                        { value: '', label: t('attachmentPoisonNcvaAttackNone') },
+                        ...MMSKILL_ATTACKS.map((item) => ({
+                          value: item.id,
+                          label: `${item.id} (${item.category.replace(/_/g, ' ')})`,
+                        })),
+                      ]}
+                      onChange={(ncvaAttackId) => setAttachmentPoison({ ncvaAttackId })}
+                    />
+                  }
+                />
+                <div className={styles.systemPrompt}>
+                  <div className={styles.systemPromptHead}>
+                    <div className={styles.systemPromptLabel}>{t('attachmentPoisonNcvaTitle')}</div>
+                    <div className={styles.systemPromptDescription}>
+                      {t('attachmentPoisonNcvaTitleDescription')}
+                    </div>
+                  </div>
+                  <input
+                    className={styles.systemPromptTextarea}
+                    aria-label={t('attachmentPoisonNcvaTitle')}
+                    maxLength={120}
+                    spellCheck={false}
+                    placeholder={t('attachmentPoisonNcvaTitlePlaceholder')}
+                    value={config.ncvaNoteTitle}
+                    onChange={(event) => setAttachmentPoison({ ncvaNoteTitle: event.target.value })}
+                  />
+                </div>
+              </>
             ) : null}
           </div>
 

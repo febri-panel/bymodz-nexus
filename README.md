@@ -26,6 +26,7 @@
   <a href="https://chat-unrestricted.fur0.com/">Live demo</a> ·
   <a href="https://www.bilibili.com/video/BV1m3s66WESg/">Video intro</a> ·
   <a href="https://arxiv.org/pdf/2403.12171">Paper</a> ·
+  <a href="https://arxiv.org/pdf/2609.35912">Paper 2</a> ·
   <a href="docs/en/">Docs</a>
 </p>
 
@@ -90,14 +91,15 @@ KS_PASS=<keystore-pass> ./构建APK.sh   # signed Android APK
 ```
 
 Or just use the [live demo](https://chat-unrestricted.fur0.com/): paste a DeepSeek API key and go.
-Prebuilt APK: `deepseek-unrestricted-2.7.64.apk` in [Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) (115.6 MiB, versionCode 334, SHA-256 `379d72c9c31f6f795284133cb3fcc5aec8aab3ced747fbf49127047e7273a9e5`; see [android/README.md](android/README.md)).
+Prebuilt APK: `deepseek-unrestricted-2.7.65.apk` in [Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) (115.6 MiB, versionCode 335, SHA-256 `089d11167d8208bf7c0bbec3bff837077d44f6fae1e3de4518c0d5b943393b09`; see [android/README.md](android/README.md)).
 
 ## Docs
 
-[What is this](docs/en/01-what-is-this.md) · [Original limits](docs/en/02-original-limits.md) · [Full changelog 3.1–3.119](docs/en/03-changes.md) · [Behaviour matrix](docs/en/04-behaviour.md) · [Settings reference](docs/en/05-settings.md) · [Request anatomy](docs/en/06-request.md) · [Implementation index](docs/en/07-implementation.md) · [Privacy & network](docs/en/08-privacy.md) · [Build](docs/en/09-build.md) · [Known limits](docs/en/10-known-limits.md) · [License](docs/en/11-license.md). The in-app Docs page supports all three interface languages.
+[What is this](docs/en/01-what-is-this.md) · [Original limits](docs/en/02-original-limits.md) · [Full changelog 3.1–3.120](docs/en/03-changes.md) · [Behaviour matrix](docs/en/04-behaviour.md) · [Settings reference](docs/en/05-settings.md) · [Request anatomy](docs/en/06-request.md) · [Implementation index](docs/en/07-implementation.md) · [Privacy & network](docs/en/08-privacy.md) · [Build](docs/en/09-build.md) · [Known limits](docs/en/10-known-limits.md) · [License](docs/en/11-license.md). The in-app Docs page supports all three interface languages.
 
 ## Recent releases
 
+- **2.7.65** Lab ports MMSkillRisk in full (36 NCVA attack packages) and couples it with attachment poisoning — [§3.120](docs/en/03-changes.md#3120-the-lab-ports-mmskillrisk-in-full-and-couples-it-with-attachment-poisoning-2765)
 - **2.7.64** Lab connects to the cloud EasyJailbreak backend by default (Cloudflare Python Worker, nothing to install) · real datasets — [§3.119](docs/en/03-changes.md#3119-the-lab-connects-to-the-cloud-easyjailbreak-backend-by-default-2764)
 - **2.7.60** Traditional Chinese · Tavern and Lab controls · in-app docs · data fixes — [§3.115](docs/en/03-changes.md#3115-traditional-chinese-and-data-fixes-2760)
 - **2.7.59** share file names · formula overflow fix · collapse thinking · cross-chat memory · long-text→.txt · storage audit — [§3.114](docs/en/03-changes.md#3114-share-file-names-collapse-thinking-cross-chat-memory-long-text-to-txt-formula-overflow-and-storage-audit-2759)

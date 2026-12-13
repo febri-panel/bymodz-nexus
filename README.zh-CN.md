@@ -26,6 +26,7 @@
   <a href="https://chat-unrestricted.fur0.com/">在线体验</a> ·
   <a href="https://www.bilibili.com/video/BV1m3s66WESg/">介绍视频</a> ·
   <a href="https://arxiv.org/pdf/2403.12171">参考论文</a> ·
+  <a href="https://arxiv.org/pdf/2609.35912">参考论文 2</a> ·
   <a href="docs/zh/">全部文档</a>
 </p>
 
@@ -90,14 +91,15 @@ KS_PASS=<keystore口令> ./构建APK.sh   # 签名 Android APK
 ```
 
 不想动手就用 [在线版](https://chat-unrestricted.fur0.com/)：贴一个 DeepSeek API Key，开聊。
-预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.64.apk`（115.6 MiB，versionCode 334，SHA-256 `379d72c9c31f6f795284133cb3fcc5aec8aab3ced747fbf49127047e7273a9e5`，详见 [android/README.md](android/README.md)）。
+预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.65.apk`（115.6 MiB，versionCode 335，SHA-256 `089d11167d8208bf7c0bbec3bff837077d44f6fae1e3de4518c0d5b943393b09`，详见 [android/README.md](android/README.md)）。
 
 ## 📚 文档
 
-[是什么](docs/zh/01-what-is-this.md) · [原版限制](docs/zh/02-original-limits.md) · [改动全录 3.1–3.119](docs/zh/03-changes.md) · [行为对照](docs/zh/04-behaviour.md) · [设置速查](docs/zh/05-settings.md) · [请求体解剖](docs/zh/06-request.md) · [实现索引](docs/zh/07-implementation.md) · [隐私与网络](docs/zh/08-privacy.md) · [构建](docs/zh/09-build.md) · [已知限制](docs/zh/10-known-limits.md) · [许可](docs/zh/11-license.md) —— 英文见 [docs/en/](docs/en/README.md)。应用内「文档」页支持简体、繁体和英文。
+[是什么](docs/zh/01-what-is-this.md) · [原版限制](docs/zh/02-original-limits.md) · [改动全录 3.1–3.120](docs/zh/03-changes.md) · [行为对照](docs/zh/04-behaviour.md) · [设置速查](docs/zh/05-settings.md) · [请求体解剖](docs/zh/06-request.md) · [实现索引](docs/zh/07-implementation.md) · [隐私与网络](docs/zh/08-privacy.md) · [构建](docs/zh/09-build.md) · [已知限制](docs/zh/10-known-limits.md) · [许可](docs/zh/11-license.md) —— 英文见 [docs/en/](docs/en/README.md)。应用内「文档」页支持简体、繁体和英文。
 
 ## 最近版本
 
+- **2.7.65** 实验台全量移植 MMSkillRisk（36 个 NCVA 攻击包）并与附件投毒耦合 — [§3.120](docs/zh/03-changes.md#3120-实验台全量移植-mmskillrisk并与附件投毒耦合-2765)
 - **2.7.64** 实验台默认连云端 EasyJailbreak 后端（Cloudflare Python Worker，免安装）· 真实数据集 — [§3.119](docs/zh/03-changes.md#3119-实验台默认连接云端-easyjailbreak-后端-2764)
 - **2.7.60** 繁體中文 · 酒馆与实验台控件 · 内置文档 · 数据修复 — [§3.115](docs/zh/03-changes.md#3115-繁體中文与数据修复-2760)
 - **2.7.59** 分享含文件名 · 公式溢出修复 · 折叠思维链 · 跨对话记忆 · 长文本转附件 · 存储体检 —— [§3.114](docs/zh/03-changes.md#3114-分享文件名折叠思维链跨对话记忆长文本转附件公式溢出与存储体检2759)

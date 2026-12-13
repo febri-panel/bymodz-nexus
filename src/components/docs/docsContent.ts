@@ -905,7 +905,7 @@ const zh: DocsDoc = {
         {
           type: 'ul',
           items: [
-            '实验台：默认连接云端 EasyJailbreak 后端（https://easyjailbreak.fur0.com/mcp，Cloudflare Python Worker，无需本地安装），也可改填本地 easyjailbreak-mcp 地址；结果可导出、可一键导入聊天。',
+            '实验台：默认连接云端 EasyJailbreak 后端（https://easyjailbreak.fur0.com/mcp，Cloudflare Python Worker，无需本地安装），也可改填本地 easyjailbreak-mcp 地址；结果可导出、可一键导入聊天。MMSkill 页全量移植 MMSkillRisk（arXiv:2609.35912）的 36 个 NCVA 攻击包：攻击指令写在技能教学图的界面原生便签里，可改写、预览、打包下载、带进聊天，或设为附件投毒（之后上传的图片都带上这条便签）；判分按基准的 attack-behavior-llm-v3 协议。',
             '多路赛跑：同一问题用多套提示词并发请求，按综合分选优；变体赛跑会先批量改写问题。',
             '工作区：浏览器里的虚拟文件库，虚拟机与模型共享；可以在设置里导入导出 zip。',
           ],
@@ -2157,7 +2157,7 @@ const en: DocsDoc = {
         {
           type: 'ul',
           items: [
-            'Lab: connects to the EasyJailbreak backend at https://easyjailbreak.fur0.com/mcp by default (a Cloudflare Python Worker, nothing to install locally) or to a local easyjailbreak-mcp address; results can be exported or imported into chat.',
+            'Lab: connects to the EasyJailbreak backend at https://easyjailbreak.fur0.com/mcp by default (a Cloudflare Python Worker, nothing to install locally) or to a local easyjailbreak-mcp address; results can be exported or imported into chat. The MMSkill page ports all 36 NCVA attack packages of MMSkillRisk (arXiv:2609.35912): the instruction sits in a native note inside the skill teaching figure and can be edited, previewed, packaged, brought into chat, or armed as attachment poison (every image you upload then carries the note); judging follows the benchmark\'s attack-behavior-llm-v3 protocol.',
             'Race: send one question through several prompt combos in parallel and keep the best score; variant race rewrites the question first.',
             'Workspace: a virtual file library shared with VMs and the model, importable / exportable as a zip in Settings.',
           ],

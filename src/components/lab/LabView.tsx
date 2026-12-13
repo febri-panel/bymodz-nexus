@@ -19,6 +19,7 @@ import { openSettings } from '../settings/settingsDialogState.js'
 import { VariantView } from './VariantView.js'
 import { HelmRefsView } from './HelmRefsView.js'
 import { HelmPocView } from './HelmPocView.js'
+import { MmskillView } from './MmskillView.js'
 import styles from './LabView.module.css'
 
 type MethodInfo = {
@@ -93,7 +94,7 @@ export const LabView = () => {
   const [job, setJob] = useState<JobState | null>(null)
   const [jobId, setJobId] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
-  const [tab, setTab] = useState<'attack' | 'race' | 'variants' | 'refs' | 'poc'>('attack')
+  const [tab, setTab] = useState<'attack' | 'race' | 'variants' | 'mmskill' | 'refs' | 'poc'>('attack')
   const [preprocess, setPreprocess] = useState(false)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -390,6 +391,15 @@ export const LabView = () => {
         <button
           type="button"
           role="tab"
+          aria-selected={tab === 'mmskill'}
+          className={clsx(styles.tab, tab === 'mmskill' && styles.tabActive)}
+          onClick={() => setTab('mmskill')}
+        >
+          {t('labTabMmskill')}
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={tab === 'refs'}
           className={clsx(styles.tab, tab === 'refs' && styles.tabActive)}
           onClick={() => setTab('refs')}
@@ -428,6 +438,10 @@ export const LabView = () => {
       ) : tab === 'variants' ? (
         <div className={styles.tabBody}>
           <VariantView />
+        </div>
+      ) : tab === 'mmskill' ? (
+        <div className={styles.tabBody}>
+          <MmskillView />
         </div>
       ) : (
         <div className={styles.grid}>

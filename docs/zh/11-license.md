@@ -24,6 +24,7 @@
 - 感谢 [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo)：会话搜索（本地全文检索 + 命中片段）与侧栏响应式断点的参考实现。
 - **dsh-genui**：DeepSeek Harness 的内联生成式界面组件语法与项目图标，MIT 许可；本作的「生成 GenUI 界面」工具按其声明式组件树重新实现白名单子集，未复制其运行时。
 - `src/services/unrestricted/` 下的引擎代码（输入扰动、AutoTune、STM、赛跑打分、GODMODE 提示词）移植自 [G0DM0D3](https://github.com/elder-plinius/G0DM0D3)，遵循 [AGPL-3.0](../../src/services/unrestricted/COPYING-AGPL-3.0)；该目录保留原始许可证，与仓库其余 AGPL-3.0-only 代码分别适用。
+- 感谢 [MMSkillRisk](https://github.com/kaill-jlq/MMSkillRisk)（Lingqi Jiang 等，*MMSkillRisk: Can Agents Stay Safe When Multimodal Skills Become Traps?*，[arXiv:2609.35912](https://arxiv.org/abs/2609.35912)）：实验台「MMSkill」页的 36 个 NCVA 攻击包目录、判分协议（attack-behavior-llm-v3）与技能文档引导语来自该基准的公开数据；本仓库按其判据在浏览器里重新渲染教学图，不复制其图片字节。其数据集中源自 MMSkills 的部分为 Apache-2.0，其余为该基准作者发布，使用时请同时遵守其 NOTICE.md。
 - **SillyTavern（酒馆）**：`src/services/tavern/` 与 `src/components/tavern/` 下的酒馆模式（角色卡、世界书、聊天格式）移植/参考自 [SillyTavern](https://github.com/SillyTavern/SillyTavern)，Copyright (c) SillyTavern contributors，AGPL-3.0；其数据格式对齐 Character Card Spec V2 / V3 与 SillyTavern 的 chat JSONL 格式。
 
 ---

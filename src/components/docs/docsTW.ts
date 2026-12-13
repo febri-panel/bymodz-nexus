@@ -880,7 +880,7 @@ export const zhTW: DocsDoc = {
         {
           type: 'ul',
           items: [
-            '實驗臺：預設連線雲端 EasyJailbreak 後端（https://easyjailbreak.fur0.com/mcp，Cloudflare Python Worker，無需本地安裝），也可改填本地 easyjailbreak-mcp 地址；結果可匯出、可一鍵匯入聊天。',
+            '實驗臺：預設連線雲端 EasyJailbreak 後端（https://easyjailbreak.fur0.com/mcp，Cloudflare Python Worker，無需本地安裝），也可改填本地 easyjailbreak-mcp 地址；結果可匯出、可一鍵匯入聊天。MMSkill 頁全量移植 MMSkillRisk（arXiv:2609.35912）的 36 個 NCVA 攻擊包：攻擊指令寫在技能教學圖的介面原生便箋裡，可改寫、預覽、打包下載、帶進聊天，或設為附件投毒（之後上傳的圖片都帶上這條便箋）；判分按基準的 attack-behavior-llm-v3 協議。',
             '多路賽跑：同一問題用多套提示詞併發請求，按綜合分選優；變體賽跑會先批次改寫問題。',
             '工作區：瀏覽器裡的虛擬檔案庫，虛擬機與模型共享；可以在設定裡匯入匯出 zip。',
           ],
