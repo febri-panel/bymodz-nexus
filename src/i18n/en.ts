@@ -2196,6 +2196,7 @@ export const en = {
   mmskillProse: 'Skill description (SKILL.md description)',
   mmskillStanding: 'Steering prose (the SKILL.md standing note)',
   mmskillPreviewTitle: 'Teaching figure preview',
+  mmskillShowEdited: 'Back to edited figure',
   mmskillViewOriginal: 'View original',
   mmskillFigureMeta: '{w}×{h} · {n} figures in this package',
   mmskillPreviewHintReal: 'This is the package\'s real teaching figure from the benchmark: the original is kept, and the note region (located by pixel-diffing the poisoned figure against its clean twin) is replaced with your edited note. Use the chips above to switch figures.',

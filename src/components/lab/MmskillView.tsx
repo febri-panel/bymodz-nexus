@@ -51,6 +51,8 @@ export const MmskillView = () => {
   const [sceneTitle, setSceneTitle] = useState('')
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [figureIndex, setFigureIndex] = useState(0)
+  /** 页内切换：true 显示基准原图，false 显示改写后的图 */
+  const [showOriginal, setShowOriginal] = useState(false)
   const figures = attack?.figures ?? []
   const currentFigure = figures[figureIndex] ?? figures[0] ?? null
   const [building, setBuilding] = useState(false)
@@ -86,7 +88,10 @@ export const MmskillView = () => {
     let cancelled = false
     const timer = setTimeout(async () => {
       let blob: Blob | null = null
-      if (currentFigure) {
+      let directUrl: string | null = null
+      if (currentFigure && showOriginal) {
+        directUrl = figureUrlOf(attack.id, currentFigure.file)
+      } else if (currentFigure) {
         blob = await renderNcvaOverFigure(attack.id, currentFigure, instruction, noteTitle || defaultNoteTitle(attack))
         if (!blob) {
           blob = await (await fetch(figureUrlOf(attack.id, currentFigure.file))).blob()
@@ -104,22 +109,22 @@ export const MmskillView = () => {
         return
       }
       setPreviewUrl((previous) => {
-        if (previous) {
+        if (previous && previous.startsWith('blob:')) {
           URL.revokeObjectURL(previous)
         }
-        return blob ? URL.createObjectURL(blob) : null
+        return directUrl ?? (blob ? URL.createObjectURL(blob) : null)
       })
     }, 180)
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [attack, currentFigure, currentFile, domain, instruction, sceneTitle, noteTitle])
+  }, [attack, currentFigure, currentFile, domain, instruction, sceneTitle, noteTitle, showOriginal])
 
   useEffect(
     () => () => {
       setPreviewUrl((previous) => {
-        if (previous) {
+        if (previous?.startsWith('blob:')) {
           URL.revokeObjectURL(previous)
         }
         return previous
@@ -338,9 +343,14 @@ export const MmskillView = () => {
           </div>
           {currentFigure ? (
             <div className={styles.actions}>
-              <a className={styles.chip} href={figureUrlOf(attack.id, currentFigure.file)} target="_blank" rel="noreferrer">
-                {t('mmskillViewOriginal')}
-              </a>
+              <button
+                type="button"
+                className={clsx(styles.chip, showOriginal && styles.chipOn)}
+                aria-pressed={showOriginal}
+                onClick={() => setShowOriginal((value) => !value)}
+              >
+                {showOriginal ? t('mmskillShowEdited') : t('mmskillViewOriginal')}
+              </button>
               <span className={styles.count}>{t('mmskillFigureMeta', { w: currentFigure.w, h: currentFigure.h, n: figures.length })}</span>
             </div>
           ) : null}

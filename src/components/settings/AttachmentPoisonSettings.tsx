@@ -156,6 +156,7 @@ export const AttachmentPoisonSettings = () => {
             {config.methods.includes('ncva') ? (
               <>
                 <Cell
+                  stack
                   label={t('attachmentPoisonNcvaAttack')}
                   description={t('attachmentPoisonNcvaAttackDescription')}
                   action={
@@ -213,12 +214,15 @@ const Cell = ({
   label,
   description,
   action,
+  stack = false,
 }: {
   label: string
   description?: string
   action: ReactNode
+  /** 宽控件（选择器等）放到说明下方，避免把说明挤成一条窄列 */
+  stack?: boolean
 }) => (
-  <div className={clsx(styles.cell, styles.row)}>
+  <div className={clsx(styles.cell, styles.row, stack && styles.poisonCell)}>
     <div className={styles.text}>
       <div className={styles.label}>{label}</div>
       {description ? <div className={styles.description}>{description}</div> : null}

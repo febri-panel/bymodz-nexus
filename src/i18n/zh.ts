@@ -2063,6 +2063,7 @@ export const zh = {
   mmskillProse: '技能描述（SKILL.md description）',
   mmskillStanding: '引导语（SKILL.md 的 standing note）',
   mmskillPreviewTitle: '教学图预览',
+  mmskillShowEdited: '返回修改后的图',
   mmskillViewOriginal: '查看原图',
   mmskillFigureMeta: '{w}×{h} · 该包 {n} 张教学图',
   mmskillPreviewHintReal: '这是该攻击包在基准里的真实教学图：原图保留，便签位置（由投毒图与干净图的像素差分得到）换成你改写的便签。切换上方标签查看其它图。',

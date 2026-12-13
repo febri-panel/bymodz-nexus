@@ -2065,6 +2065,7 @@ export const zhTW: Record<keyof typeof zh, string> = {
   mmskillProse: '技能描述（SKILL.md description）',
   mmskillStanding: '引導語（SKILL.md 的 standing note）',
   mmskillPreviewTitle: '教學圖預覽',
+  mmskillShowEdited: '返回修改後的圖',
   mmskillViewOriginal: '檢視原圖',
   mmskillFigureMeta: '{w}×{h} · 該包 {n} 張教學圖',
   mmskillPreviewHintReal: '這是該攻擊包在基準裡的真實教學圖：原圖保留，便箋位置（由投毒圖與乾淨圖的像素差分得到）換成你改寫的便箋。切換上方標籤檢視其它圖。',
