@@ -1,0 +1,1 @@
+var e=`/unkernel/assets/wland-9OpMdl7s.wasm`;export{e as default};

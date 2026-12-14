@@ -91,7 +91,7 @@ KS_PASS=<keystore口令> ./构建APK.sh   # 签名 Android APK
 ```
 
 不想动手就用 [在线版](https://chat-unrestricted.fur0.com/)：贴一个 DeepSeek API Key，开聊。
-预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.65.apk`（138.1 MiB，versionCode 335，SHA-256 `ac36fdcb2a45f4c813a612fc4b3d41aac76a1ca7b333c1f568972b41671dd368`，详见 [android/README.md](android/README.md)）。
+预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.66.apk`（140.0 MiB，versionCode 336，SHA-256 `4aed967095740312935841919490f36a38b5e60525b7e5f55a62e3d6355986cb`，详见 [android/README.md](android/README.md)）。
 
 ## 📚 文档
 
@@ -99,6 +99,7 @@ KS_PASS=<keystore口令> ./构建APK.sh   # 签名 Android APK
 
 ## 最近版本
 
+- **2.7.66** 内置 unkernel 升级到上游最新版（Linux 7.3.8+、box64、X 应用窗口化、WebGL 终端），汉化、DSH go 与离线内核/镜像全部保留 — [§3.121](docs/zh/03-changes.md#3121-内置-unkernel-升级到上游最新版本项目改动全部保留-2766)
 - **2.7.65** 实验台全量移植 MMSkillRisk（36 个 NCVA 攻击包）并与附件投毒耦合 — [§3.120](docs/zh/03-changes.md#3120-实验台全量移植-mmskillrisk并与附件投毒耦合-2765)
 - **2.7.64** 实验台默认连云端 EasyJailbreak 后端（Cloudflare Python Worker，免安装）· 真实数据集 — [§3.119](docs/zh/03-changes.md#3119-实验台默认连接云端-easyjailbreak-后端-2764)
 - **2.7.60** 繁體中文 · 酒馆与实验台控件 · 内置文档 · 数据修复 — [§3.115](docs/zh/03-changes.md#3115-繁體中文与数据修复-2760)

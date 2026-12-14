@@ -335,7 +335,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-### @wterm/core 0.5.10 (Apache-2.0)
+### @wterm/core 0.6.1 (Apache-2.0)
 
 ```
 Apache License
@@ -530,7 +530,7 @@ Apache License
    limitations under the License.
 ```
 
-### @wterm/dom 0.5.10 (Apache-2.0)
+### @wterm/dom 0.6.1 (Apache-2.0)
 
 ```
 Apache License
@@ -803,7 +803,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### wland 0.1.0-261125-0023837 (MPL-2.0 AND MIT)
+### wland 0.1.0-261208-e72f4c9 (MPL-2.0 AND MIT)
 
 ```
 wland is licensed under two licenses:

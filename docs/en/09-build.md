@@ -45,18 +45,37 @@ WebVM (CheerpX) needs cross-origin isolation. On static hosting such as GitHub P
 
 Unkernel does not need cross-origin isolation in the default main-thread mode; multiple CPUs do, and a static site registers `coi-sw.js` and reloads once. Its full page, kernel wasm (UP and SMP) and the Alpine / Debian images are copied from `public/unkernel/` into `dist/unkernel/`; the Android asset server answers `Range` requests for the images. It needs JSPI, so an old WebView shows a boot error instead of a terminal.
 
-**Rebuilding `public/unkernel/`.** The page comes from upstream `pithings/unkernel`'s `web/` (Vite + Nitro); a build downloads the kernel and distro images from the latest GitHub release:
+**Rebuilding `public/unkernel/`.** The page comes from upstream `pithings/unkernel`'s `web/` (Vite + Nitro). Since v0.3.0 a default upstream build **no longer bundles the kernel and images**: the page fetches them at runtime from `mirror.unkernel.dev` (a `page.json` index, then files by tag). This project bundles them offline, so the build must use **local mode**: download the latest GitHub release's assets into `web/kernel/release-<version>/` and point the build at them with environment variables.
+
+Fetch the assets first (release `v0.3.0-261211-8c60aa6` here; `page.json` carries every file's SHA-256, so verify after downloading):
+
+```sh
+cd ../unkernel/web && mkdir -p kernel/release-v0.3.0 && cd kernel/release-v0.3.0
+TAG=v0.3.0-261211-8c60aa6
+for f in unkernel.wasm alpine.erofs debian.erofs distros.json virgl.mjs virgl.wasm kwvk-naga.wasm page.json; do
+  curl -L --retry 5 --retry-all-errors -C - -o "$f" "https://github.com/pithings/unkernel/releases/download/$TAG/$f"
+done
+```
+
+The `abi` in `distros.json` must match the page code (`js/`'s `include/kw_emu.h`) or the build refuses: take the newest release when the page code is on `main`, and re-check whenever either side changes.
+
+Then build (`KW_KERNEL` + `KW_DISTROS` give the kernel and images; `KW_GL` / `KW_VK` give the GL renderer and the Vulkan translator — local mode does not pick those two up from the release directory on its own, and leaving them out is a feature regression):
 
 ```sh
 cd ../unkernel                # the upstream checkout
 pnpm install
-KW_BASE=/unkernel/ pnpm -C web build
-PORT=3100 node web/.output/server/index.mjs &   # Nitro renders index.html
-curl -s http://127.0.0.1:3100/unkernel/ -o web/.output/public/index.html
+R=kernel/release-v0.3.0
+KW_KERNEL=$R/unkernel.wasm KW_DISTROS=$R KW_GL=$R KW_VK=$R KW_BASE=/unkernel/ pnpm -C web build
+node web/.output/server/index.mjs &            # Nitro renders index.html (port 3000 by default)
+curl -s http://127.0.0.1:3000/unkernel/ -o web/.output/public/index.html
+curl -s http://127.0.0.1:3000/unkernel/profile.html -o web/.output/public/profile.html   # same for reset.html and smp-probe.html
 find web/.output/public -type f \( -name '*.br' -o -name '*.gz' -o -name '*.zst' \) -delete
 rsync -a --delete web/.output/public/ ../chat-demo-unrestricted/public/unkernel/
+cd ../chat-demo-unrestricted && find public/unkernel -type f \( -name '*.br' -o -name '*.gz' -o -name '*.zst' \) -delete
 cd ../chat-demo-unrestricted && pnpm patch:unkernel
 ```
+
+The build log should say `PAGE BUILD: a local build … GL renderer: yes; Vulkan translator: yes` and show each image as `<- web/kernel/release-…/<name>.erofs`; `release … on the mirror` or `none in the output` means the variables did not take and the page would fetch its kernel from the network at runtime.
 
 - **Never minify the copied page twice**: `public/unkernel/` is upstream’s Vite output, so the copy rule in `rspack.config.ts` carries `info: { minimized: true }`; without it the production SWC pass rewrites the `vk-host` chunk and the Vulkan renderer dies with a TDZ error. `scripts/check-unkernel-assets.mjs` (run at the end of `pnpm build`) compares `public/unkernel` with `dist/unkernel` byte by byte and fails the build on any rewrite.
 `KW_BASE=/unkernel/` makes Vite emit prefixed asset and preload URLs; `pnpm patch:unkernel` then prefixes the distro images, `/vm-sw.js`, the `/vm/` preview paths and the manifest (it matches template literals and is safe to re-run). Delete nothing except the `.br` / `.gz` / `.zst` precompressed copies: `index.html` must come from Nitro (its SSR template), and everything else comes straight from `.output/public`.
@@ -64,6 +83,8 @@ cd ../chat-demo-unrestricted && pnpm patch:unkernel
 The page's `dropLegacyScope` guard must stay (it lives in `web/src/sw.ts`): it only unregisters a root-scope service worker whose script ends in `/vm-sw.js`, never the host's `coi-sw.js`; otherwise the multi-CPU iframe reload loses COEP and Firefox blocks it with `NS_ERROR_DOM_COEP_FAILED`. You can also configure `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` directly in Nginx / Vercel and skip that reload.
 
 DSH go is built from `cmd/dsh-go` in the `go-deepseek` checkout (a 24 MiB static aarch64 Go binary). It is now a regular app in `web/src/apps/agents/dsh-go.ts`, with the binary shipped next to the page at `web/public/demos/dsh-go/dsh-go-linux-arm64`; the app pins its SHA-256 and byte size, so a rebuild must update both or the page refuses to push the file into the guest.
+
+After an upstream upgrade this project's own changes must be re-applied (upstream has none of them): `base: process.env.KW_BASE ?? "/"` in `web/vite.config.ts`, the `coi-sw.js` guard in `dropLegacyScope` in `web/src/sw.ts`, the registration in `web/src/apps/agents/dsh-go.ts` and `agents/index.ts`, `web/public/demos/dsh-go/`, and the Chinese translation of all of `web/src`. The cheapest way to carry the translation is an English-line → Chinese-line dictionary built from the previous version's `git diff`, applied line by line to the new source; English lines upstream added or rewrote need fresh translations, and `tsc -p .` reports imports left unused by a translation (such as `plural`) as TS6133.
 
 Host settings arrive as URL parameters (`distro`, `datasize`, `net`, `sound`, `display`, `data`, `worker`, `cpus`, `wisp`) plus a fixed `routes=0`, which keeps the guest’s plain HTTP on Wisp so Debian’s apt is not blocked with a 403 by the upstream CORS mirror’s Origin allowlist; kernel memory belongs to the page’s own Settings, so no `mem` is sent. Details live in `src/services/unkernel/config.ts`.
 

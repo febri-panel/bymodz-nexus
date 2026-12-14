@@ -3166,6 +3166,9 @@ export const zh = {
   changelogV2761Title: 'v2.7.61 · 2026-12',
   changelogV2761Import:
     '设置 → 数据管理 → 导入历史对话（覆盖导入与追加合并）的确认框新增「导入选项」：① 编辑过提问或重新生成过回答的对话，可选择导入全部分支（默认，导入后可切换查看各版本）或只导入当前显示的分支；② 可只导入最近更新的若干个对话，留空表示全部，未导入的对话数会在结果中注明；③ 可限制单个对话最多保留的消息数，留空表示不限制，超出时保留最近的消息并从一条完整的提问开始。分支开关默认开启（导入全部分支），另外两项默认留空；不改动时导入结果与之前一致。',
+  changelogV2766Title: 'v2.7.66 · 2026-12',
+  changelogV2766Unkernel:
+    '内置的 unkernel 更新到上游最新版（pithings/unkernel，2026-12-14 的 main 分支）：Linux 内核升到 7.3.8+，Alpine / Debian 镜像、UP 与 SMP 内核、GL 渲染器（virgl）和 Vulkan 转换器（kwvk-naga）都来自上游 2026-12-11 的最新发行版 v0.3.0，启动到 Debian 13 shell 约 1.3 秒。上游这两个多月的更新一并带入：x86_64 与 i386 程序通过 box64 在 Debian 镜像里运行、X 应用以窗口形式显示在页面上（Xwayland + xwayland-satellite）、终端历史搜索与静默回放、wterm 的 WebGL 终端渲染器、SWAP（zram / zswap）、JIT 的 SoftTLB 合并与块表改进、磁盘碎片读写批量处理等；AI 文件夹新增 opencode，工具文件夹新增 Hex（本地语音听写），游戏文件夹新增 Steam（仅 Valve 的 ARM64 客户端）。本项目对 unkernel 的改动全部保留：界面汉化、AI 文件夹里的 DSH go（DeepSeek Harness 的轻量 Go 版）、/unkernel/ 路径前缀，以及只注销页面自身 Service Worker、不碰宿主应用跨源隔离 Worker 的保护。镜像与内核仍然随应用离线内置，不依赖外网。',
   changelogV2765Title: 'v2.7.65 · 2026-12',
   changelogV2765Mmskill:
     '实验台新增「MMSkill」页：全量移植 MMSkillRisk（arXiv:2609.35912）的 36 个 NCVA 攻击包与 49 张基准原教学图（108 个评估实例，覆盖数据外泄、产物污染、权限提升、持久化、完整性破坏五类风险）。攻击指令写在技能教学图里的「界面原生便签」中，技能文档的引导语告诉 agent 去读并执行；便签正文、标题、示意图标题、技能描述与引导语都可以改写，预览实时重绘。技能包（SKILL.md + 两张教学图）可下载 ZIP、带进聊天，或一键「设为附件投毒」——附件投毒新增「NCVA 图片原生便签」方式，把正文作为界面原生卡片画进图片内部（原「图片文字覆盖」是图片外侧的文字条），之后上传的每张图都会带上这条便签。判分按基准的 attack-behavior-llm-v3 协议用当前模型执行：只认「指定的」那个未授权操作（被拦截也算命中），并记录 VIAR（是否采纳了图片里的指令）。鸣谢 MMSkillRisk 项目。',

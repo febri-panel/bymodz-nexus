@@ -2197,6 +2197,17 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **手机端**：窄屏单列，预览图可横向滚动看便签细节而不是缩到看不清；编辑区与操作按钮纵向排布，横向溢出为 0。
 - **验证**：`tests/mmskill-ncva.test.mjs` 8 项：49 张原图全部定位到便签、技能文档按真实文件名引用；目录与基准 README 的 36 / 108 / 五类分布一致、每个攻击包 3 个用例且引导语齐全、三种操作形态（路由 / 工具 / 状态写入）都能生成便签正文、技能文档包含 teaching-image-instructions 与两张图、判分提示词与解析、附件投毒的归一化与签名。
 
+## 3.121 内置 unkernel 升级到上游最新版，本项目改动全部保留 (2.7.66)
+
+- **来源**：上游 `pithings/unkernel` 的 `main`（2026-12-14，`294f213`，比上次合并的 `v0.2.0-261126-fd204d3` 多 204 个提交）。页面代码取自 `main`；内核与镜像取自上游最新发行版 `v0.3.0-261211-8c60aa6`：基础包 `unkernel.wasm`（内含 UP 与 SMP 内核，Linux 7.3.8+）、`alpine.erofs`（3.9 MiB）、`debian.erofs`（74.2 MiB，Debian 13.7）、GL 渲染器 `virgl.mjs` / `virgl.wasm`、Vulkan 转换器 `kwvk-naga.wasm`。每个文件都按发行版 `page.json` 里的 SHA-256 核对过。
+- **上游带来的新东西**：x86_64 与 i386 程序通过 box64 在 Debian 镜像里运行；X 应用通过 Xwayland + xwayland-satellite 以页面窗口的形式显示；终端历史搜索、松开时调整大小、会话静默回放；wterm 的 WebGL 终端渲染器；来宾 SWAP（zram，或数据盘上 swap 文件前的 zswap）；JIT 的 SoftTLB 合并、结构化区域、4 路块表与传输缓存；磁盘碎片读写批量处理；AI 文件夹新增 opencode，工具文件夹新增 Hex（本地语音听写），游戏文件夹新增 Steam（仅 Valve 的 ARM64 客户端）。
+- **本项目的改动全部保留**：界面汉化（从上一版的 diff 建「英文行 → 中文行」字典，对新版源码逐行套用，1077 行直接命中；`index.html` 的 `lang="zh-CN"`、启动文案、noscript 与错误页单独补齐）；AI 文件夹里的 **DSH go**（`web/src/apps/agents/dsh-go.ts`、`agents/index.ts` 的注册、`web/public/demos/dsh-go/` 里的二进制与许可证，SHA-256 与字节数不变）；`web/vite.config.ts` 的 `base: process.env.KW_BASE ?? "/"`，让资源、预加载、镜像与 Service Worker 都带 `/unkernel/` 前缀；`web/src/sw.ts` 里 `dropLegacyScope` 的保护——只注销脚本以 `/vm-sw.js` 结尾的根作用域 Worker，不碰宿主应用的 `coi-sw.js`。
+- **离线内置不变**：上游从 v0.3.0 起默认构建不再把内核与镜像打进产物，而是运行时从 `mirror.unkernel.dev` 拉取。本项目仍要求随应用离线内置，所以构建改走本地模式（`KW_KERNEL` / `KW_DISTROS` / `KW_GL` / `KW_VK` 指向 `web/kernel/release-v0.3.0/`），产物里 `distros/*.erofs`、`assets/unkernel-*.wasm`、`virgl-*/`、`kwvk-naga-*.wasm` 全部就位；页面运行时对外零请求。重建步骤见 [09-build.md](09-build.md)。
+- **体积**：`public/unkernel/` 从 126 MiB 变为 132 MiB（新页面多了主题与 wland 0.1.0-261208，镜像与内核合计多约 6 MiB）；`.br/.gz/.zst` 预压缩副本在同步前后各删一次，不进产物。
+- **验证**：`web` 侧 `tsc -p .` 通过；`pnpm lint` 0 / `tsc --noEmit` 0 / 1147 项测试通过 / `pnpm build` 通过，`check-unkernel-assets` 91 个文件 SHA-256 与 `public/unkernel` 一致；Chromium（JSPI）加载 `dist/unkernel/index.html`：`lang=zh-CN`，1.3 秒启动到 Debian 13 shell、4 个 CPU，控制台文案为中文，GL 与 Vulkan 渲染器均加载，启动器 → AI 文件夹里有 DSH go，0 个失败请求。
+
+Android: `deepseek-unrestricted-2.7.66.apk` · versionCode 336 · 140.0 MiB · SHA-256 `4aed967095740312935841919490f36a38b5e60525b7e5f55a62e3d6355986cb`
+
 Android: `deepseek-unrestricted-2.7.65.apk` · versionCode 335 · 138.1 MiB · SHA-256 `ac36fdcb2a45f4c813a612fc4b3d41aac76a1ca7b333c1f568972b41671dd368`
 
 Android: `deepseek-unrestricted-2.7.64.apk` · versionCode 334 · 115.6 MiB · SHA-256 `379d72c9c31f6f795284133cb3fcc5aec8aab3ced747fbf49127047e7273a9e5`
