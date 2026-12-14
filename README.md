@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.7.60-6d5efc?style=flat-square">
+  <img src="https://img.shields.io/badge/version-2.7.66-6d5efc?style=flat-square">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-2f9e44?style=flat-square">
   <img src="https://img.shields.io/badge/backend-0-1976d2?style=flat-square">
   <a href="https://chat-unrestricted.fur0.com/"><img src="https://img.shields.io/badge/🌐_live-PWA-7c4dff?style=flat-square"></a>
