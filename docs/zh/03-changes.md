@@ -2207,7 +2207,15 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **升级后修复（同版本）**：① DSH go 启动报 `URL constructor: demos/dsh-go/dsh-go-linux-arm64 is not a valid URL`——本项目加在 `getFile()` 开头的相对 URL 解析（`new URL(f.url, location.href)`）在字典重放时漏移植（它是功能行不是翻译行），已补回 `web/src/download.ts`；② 终端最大化后字体发虚——上游新默认的 wterm WebGL 渲染器把 canvas 按 `cols×charWidth` 的小数 CSS 尺寸配取整 backing store，且大网格会退回 1× 的 cell canvas，高 DPR 下文字被重采样；`web/src/wterms.ts` 的 `TERM_OPTIONS` 改回 `renderer: "dom"`，任意尺寸与缩放都清晰（实测最大化后无 `term-gpu-canvas`）；③ 汉化加深：KDE 启动器 / 面板 / 系统匣全部小部件面板（CPU / 内存 / 磁盘 / 网络 / 端口 / 串口 / 声音与媒体 / 显示 / 蓝牙 / 传输 / Tailscale）、设置各分区说明、启动选项、终端查找栏、profile 与 smp-probe 诊断页，约 120 条新增翻译；其余主题（gnome / win2k / android / ios / mobile）仍是英文，属已知边界。`09-build.md` 的重建一节同步给出「升级后必须逐条套回」的 6 项清单。
 - **验证**：`web` 侧 `tsc -p .` 通过；`pnpm lint` 0 / `tsc --noEmit` 0 / 1147 项测试通过 / `pnpm build` 通过，`check-unkernel-assets` 91 个文件 SHA-256 与 `public/unkernel` 一致；Chromium（JSPI）加载 `dist/unkernel/index.html`：`lang=zh-CN`，1.3 秒启动到 Debian 13 shell、4 个 CPU，控制台文案为中文，GL 与 Vulkan 渲染器均加载；端到端实测启动器 → AI → DSH go：页面请求 `/unkernel/demos/dsh-go/dsh-go-linux-arm64`、下载校验推送成功、终端里 REPL 打出「DSH go 0.1.0 … 请粘贴 DeepSeek API Key」；最大化后 DOM 渲染器生效；启动器英文残留只剩壁纸作者名与 Linux 专名；0 个失败请求。
 
-Android: `deepseek-unrestricted-2.7.66.apk` · versionCode 336 · 140.0 MiB · SHA-256 `00956ce48172c15469e7173b760685c84960354f5f0f7ddd6f1ea5b2b9e43dbf`
+## 3.122 CPU 数量改由 unkernel 页面自己控制 (2.7.66)
+
+- **背景**：设置里的「Unkernel」面板此前带一个 CPU 滑块，通过 `?cpus=` / `?worker=` 拼进 iframe 的 URL。而 unkernel 页面的 URL 参数会覆盖页面自己存的设置，于是用户在虚拟机里「设置 → 启动」调好的 CPU 数量，每次从宿主重新打开都被打回面板里的值——两边打架，页面内的设置形同虚设。
+- **收权**：宿主不再传 `cpus` / `worker`，`UnkernelConfig` 也删掉这两个字段（旧存档里残留的会被忽略）。CPU 数量与 Worker 线程从此只由 unkernel 页面自己的「设置 → 启动」决定（`kw.settings`，与内存同一个机制），页面改动重启后保持。
+- **跨源隔离**：多 CPU 需要 `crossOriginIsolated`（SharedArrayBuffer 的前提），这仍归宿主。面板把原来的 CPU 滑块换成一个「跨源隔离」开关：未开启时可一键开启（注册 `coi-sw.js` 并刷新一次），已开启或环境不支持（Android WebView）则只读；开启后页面会自动启用 Worker 线程，用户再进页面里调 2–16 核。
+- **Agent**：`unkernel_status` 不再报宿主的 `config.cpus`（已不存在），改报跨源隔离状态；虚拟机就绪后仍会用 `nproc` 列出真实核数。
+- **验证**：`tests/unkernel-cpus-page-owned.test.mjs` 3 项——默认 URL 不含 `cpus` / `worker`、配置里没有这两个字段、旧存档残留被忽略；浏览器实测裸 URL 加载后页面内「设置」的 `#opt-cpus` 滑块存在、可拖动、未被禁用；宿主设置弹窗实测 Unkernel 分组内无任何 range 滑块、「跨源隔离」开关在场、无页面错误。`pnpm lint` 0 / `tsc --noEmit` 0 / 1150 项测试通过 / `pnpm build` 通过。
+
+Android: `deepseek-unrestricted-2.7.66.apk` · versionCode 336 · 140.0 MiB · SHA-256 `008db8ba6d93a17fe7d53f0c999b0c3404dd14ddf1945e575c956052faa8ae21`
 
 Android: `deepseek-unrestricted-2.7.65.apk` · versionCode 335 · 138.1 MiB · SHA-256 `ac36fdcb2a45f4c813a612fc4b3d41aac76a1ca7b333c1f568972b41671dd368`
 

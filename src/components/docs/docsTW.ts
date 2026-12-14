@@ -66,7 +66,7 @@ export const zhTW: DocsDoc = {
             ['虛擬機', 'NanoVM Slim / WebVM 的開關、工具鏈、網路、記憶體與配額'],
             [
               'Unkernel Linux',
-              '發行版、資料盤、CPU、聯網、聲音、顯示、Worker、Wisp、超時；記憶體交給虛擬機自己的設定',
+              '發行版、資料盤、聯網、聲音、顯示、跨源隔離、Wisp、超時；記憶體與 CPU 數量交給虛擬機自己的設定',
             ],
             ['統計', '用量概覽、趨勢、熱力圖、輸入構成、按模型拆分、上下文管理'],
             [
@@ -767,7 +767,7 @@ export const zhTW: DocsDoc = {
             '資料盤是 IndexedDB 上的稀疏映象，預設 8 GiB，可擴到 16 / 32 GiB；「重置資料盤」會清空 guest 裡的所有檔案。宿主通過 URL 參數傳入 `datasize`（GiB）、`net`、`sound`、`display`、`data`、`worker`、`cpus`、`wisp`，並固定帶 `routes=0`（guest 的純 HTTP 也走 Wisp，不經過 unkernel 的 CORS 映象，否則 Debian 裡 apt 會拿到 403）；核心記憶體、GPU 等機型參數由虛擬機頁面自己的「設定」決定，宿主不再傳 `mem`，頁面裡的改動重啟後仍然有效。',
             '發行版映象（`.erofs`）按 256 KiB 的 Range 分片讀取，站點前面的 CDN / 反向代理必須**同源**透傳 Range 並返回精確的 206 與 `Content-Range`（返回體比請求長或短都會報「longer than asked」並停在啟動失敗）。兩條彎路實測走不通：把 `/unkernel/` 整段 307 到 raw.githubusercontent.com——raw 把 HTML/JS 按 text/plain 傳送、還帶 X-Frame-Options: deny，頁面本身無法載入（應用檢測到頁面被重定向會直接提示）；只把 `/unkernel/distros/` 307 到 raw——瀏覽器會帶著 Range 跟隨重定向、raw 也返回精確 206，但跨源響應預設不把 `Content-Range` 暴露給頁面指令碼（raw 不發 Access-Control-Expose-Headers），載入器讀不到總長就報「server does not support Range requests」。正確做法是讓 CDN 對 distro 路徑回源直連（GitHub Pages 源站 Range 正確且同源），或把站點整體放到 Cloudflare 反代源站；raw 本身在大陸也常年不可達。自 v2.7.41 起應用自帶兜底：/unkernel/ scope 的 Service Worker 把 .erofs 一次性完整下載並快取，之後本地切片返回標準 206 + Content-Range，CDN 的 Range 壞掉也能啟動 Linux（APK 不註冊它——內建服務的 Range 本來就是對的）。',
             '應用啟動器裡有 80+ 個應用：AI（Claude Code、Ollama、llama.cpp、fx、DSH go）、工具、執行時、服務、Linux、瀏覽器、桌面、遊戲、媒體與圖形；首次執行會自動下載檔案並用 apk / apt 安裝依賴，進度顯示在獨立安裝器窗口裡。',
-            '桌面支援視窗、程式塢、控制中心、預覽瀏覽器與 Wayland 視窗；多 CPU 需要跨源隔離（宿主會註冊 `coi-sw.js`），單個 CPU 不需要。',
+            '桌面支援視窗、程式塢、控制中心、預覽瀏覽器與 Wayland 視窗；CPU 數量在頁面自己的「設定 → 啟動」裡調（2–16 核），多 CPU 需要跨源隔離（宿主設定的 Unkernel 面板提供開關，會註冊 `coi-sw.js`），單個 CPU 不需要。',
           ],
         },
         {

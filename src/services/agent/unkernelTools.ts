@@ -1,4 +1,5 @@
 import { unkernelAgentAvailable, unkernelConfig } from '../unkernel/config.js'
+import { readCoiState } from '../webvm/coi.js'
 import {
   execUnkernel,
   openUnkernel,
@@ -470,7 +471,9 @@ const infoTool: AgentTool = {
     }
     const lines = [
       `状态：${statusText[state.status] ?? state.status}`,
-      `CPU：${config.cpus}`,
+      // CPU 数量由 unkernel 页面自己的设置决定；宿主只报跨源隔离状态（多核前提），
+      // 就绪后下面的 nproc 会给出真实核数。
+      `跨源隔离：${readCoiState().state === 'isolated' ? '开（页面内可调多 CPU）' : '关（仅 1 个 CPU）'}`,
       `网络：${config.network ? '开' : '关'}`,
       `声音：${config.sound ? '开' : '关'}`,
       `显示：${config.display ? '开' : '关'}`,

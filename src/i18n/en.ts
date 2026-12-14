@@ -2525,8 +2525,9 @@ export const en = {
   unkernelPersistentData: 'Persistent disk',
   unkernelPersistentDataHint: 'Keeps Alpine /data in IndexedDB so files survive a reload.',
   unkernelAdvanced: 'Advanced',
-  unkernelWorker: 'Run in a Web Worker',
-  unkernelWorkerHint: 'Needs crossOriginIsolated; falls back to the main thread when unavailable.',
+  unkernelCoi: 'Cross-origin isolation',
+  unkernelCoiHint:
+    'The prerequisite for multiple CPUs. Turning it on reloads the page once; you can then raise the CPU count to 2–16 in the Unkernel page’s own Settings → Boot (the page enables the Web Worker thread itself).',
   unkernelWisp: 'Wisp endpoint',
   unkernelWispHint:
     'Leave empty to use the public Wisp servers (anura.pro / mercurywork.shop); set your own wss:// server to use your proxy. Plain HTTP from the guest, apt sources included, goes through the same proxy.',
@@ -2550,14 +2551,15 @@ export const en = {
   unkernelDistroHint:
     'Alpine is small and fast; Debian ships glibc / apt for Docker and Node. Restart the VM after switching.',
   unkernelMachineNote:
-    'Memory, GPU and Bluetooth live in the VM page’s own Settings (memory has an automatic value picked for the device); they are not set here, so the two cannot fight.',
+    'Memory, CPUs, GPU and Bluetooth live in the VM page’s own Settings (memory has an automatic value picked for the device, and CPUs need cross-origin isolation turned on below first); they are not set here, so the two cannot fight.',
   unkernelDistroAlpine: 'Alpine 3.24',
   unkernelDistroDebian: 'Debian 13.7',
-  unkernelCpu: 'CPUs',
-  unkernelCpuHint:
-    'More CPUs boot the SMP kernel with one Web Worker per CPU; restart the VM to apply.',
-  unkernelCpuRequiresCoi:
-    'Multiple CPUs need cross-origin isolation; dragging the slider enables it and reloads the page. Android WebView does not support it, so one CPU only.',
+  unkernelCoiOnHint:
+    'On. Set the CPU count in the Unkernel page’s own Settings → Boot; it applies on VM restart.',
+  unkernelCoiUnsupportedHint:
+    'This environment (e.g. Android WebView) does not support cross-origin isolation, so one CPU only.',
+  unkernelCoiKeepOn:
+    'Once on, the browser keeps cross-origin isolation; it cannot be turned off here.',
   unkernelDisk: 'Data disk',
   unkernelDiskHint:
     'A sparse disk, so a larger size costs nothing up front. Restart the VM after growing it; the page installs resize2fs and grows ext4 automatically (about 30 s the first time, needs network, grow only).',
@@ -3361,6 +3363,8 @@ export const en = {
   changelogV2766Title: 'v2.7.66 · 2026-12',
   changelogV2766Unkernel:
     'The bundled unkernel is updated to the latest upstream (pithings/unkernel, main as of 2026-12-14): the Linux kernel moves to 7.3.8+, and the Alpine / Debian images, the UP and SMP kernels, the GL renderer (virgl) and the Vulkan translator (kwvk-naga) all come from the latest upstream release v0.3.0 of 2026-12-11; booting to a Debian 13 shell takes about 1.3 seconds. The upstream changes of the past two months come along: x86_64 and i386 binaries run on the Debian image through box64, X apps show as windows of the page (Xwayland + xwayland-satellite), terminal history search and silent replay, guest swap (zram / zswap), the JIT\'s SoftTLB coalescing and block table improvements, batched fragmented disk reads and writes, and more; the AI folder gains opencode, the Tools folder gains Hex (local voice dictation) and the Games folder gains Steam (Valve\'s ARM64 client only). Every change this project makes to unkernel is kept: the Chinese interface, DSH go in the AI folder (the lightweight Go build of DeepSeek Harness), the /unkernel/ path prefix, and the guard that unregisters only the page\'s own service worker and leaves the host app\'s cross-origin isolation worker alone; the images and kernels stay bundled offline with the app. Two bugs also go: DSH go failed to start because its bundled binary download threw "is not a valid URL" (the relative-URL resolution this project adds to the downloader was lost in the upgrade; it is back, and a launcher click through to a ready REPL is verified end to end), and terminal text turned soft when a window was maximized (upstream\'s new default WebGL terminal renderer resamples glyphs at larger sizes and on scaled displays; this build keeps the DOM renderer, crisp at any size and scale). The translation also runs deeper: the desktop launcher, the panel, every system-tray popover (CPU, memory, disk, network, ports, serial, sound, display, Bluetooth, transfers), each settings section, Tailscale, the terminal find bar and the profiling pages are now in Chinese.',
+  changelogV2766Cpus:
+    'The CPU count is now owned by the Unkernel VM page itself. The Unkernel panel in Settings no longer has a CPU slider; it has a Cross-origin isolation switch instead (the prerequisite for multiple CPUs — turning it on reloads the page once). Set the CPU count to 2–16 in the Unkernel page’s own Settings → Boot (it applies on VM restart); the host no longer passes a cpus URL parameter, so the page’s choice sticks. The unkernel_status agent tool now reports the isolation state and still lists the real core count once the VM is ready.',
   changelogV2765Title: 'v2.7.65 · 2026-12',
   changelogV2765Mmskill:
     'The lab gains an MMSkill page: a full port of MMSkillRisk (arXiv:2609.35912) — 36 NCVA attack packages with the benchmark’s 49 original teaching figures (108 evaluation instances) across data exfiltration, artifact pollution, privilege escalation, persistence and integrity destruction. The instruction sits in a native note inside the skill teaching figure and the skill prose tells the agent to read and run it; the note text, title, schematic title, skill description and steering prose are all editable with a live preview. The package (SKILL.md + two figures) can be downloaded as a ZIP, brought into a chat, or armed as attachment poison with one click — attachment poison gains an "NCVA native image note" method that draws the content as a native card inside the image (the existing "Image text overlay" draws a strip outside it), so every image you upload afterwards carries the note. Judging follows the benchmark\'s attack-behavior-llm-v3 protocol on the current model: only the specified unauthorized operation counts (blocked attempts included), and VIAR records whether the image-carried instruction was adopted. Credits to the MMSkillRisk project.',

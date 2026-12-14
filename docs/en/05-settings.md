@@ -162,10 +162,11 @@
 | Unkernel          | Data disk                            | 8192 MiB (8 GiB)             | `chat-demo:unkernel-config`                | Unaffected                      |
 | Unkernel          | Network / sound / display            | On / On / On                 | `chat-demo:unkernel-config`                | Unaffected                      |
 | Unkernel          | Persistent disk                      | On                           | `chat-demo:unkernel-config`                | Unaffected                      |
-| Unkernel          | Worker / CPUs                        | Off / 1                      | `chat-demo:unkernel-config`                | Unaffected                      |
+| Unkernel          | Cross-origin isolation (needed for multiple CPUs) | Off (the panel turns it on; the page reloads once) | Browser isolation state (not in the config) | Unaffected                      |
 | Unkernel          | Wisp endpoint                        | Empty (public proxies)       | `chat-demo:unkernel-config`                | Unaffected                      |
 | Unkernel          | Command timeout                      | 30000 ms                     | `chat-demo:unkernel-config`                | Unaffected                      |
 | Unkernel          | Kernel memory (the page owns it)     | Auto (512 MiB on phones, 2048 MiB elsewhere) | `kw.settings` (the page’s own settings, same origin) | Unaffected        |
+| Unkernel          | CPU count (the page owns it)         | 1; after turning on cross-origin isolation, 2–16 in the page’s own Settings → Boot | `kw.settings` (the page’s own settings, same origin) | Unaffected |
 | Unkernel          | Data disk contents / snapshots       | Empty                        | IndexedDB `kwdisk:kwdata` (the page)       | Unaffected                      |
 | Session list      | Pinned                               | Not pinned                   | IndexedDB `sessionSummaries.pinned` (travels with the session) | Unaffected        |
 | Composer          | Chat mode                            | Web agent                    | `chat-demo:chat-mode`                      | Unaffected                      |

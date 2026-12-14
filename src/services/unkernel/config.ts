@@ -39,10 +39,6 @@ export type UnkernelConfig = {
   display: boolean
   /** 把 Alpine 的数据盘持久化到 IndexedDB */
   persistentData: boolean
-  /** 在 Web Worker 里跑内核（需要 crossOriginIsolated） */
-  worker: boolean
-  /** guest CPU 数，默认 1 */
-  cpus: number
   /** 自定义 Wisp 地址；空字符串使用 unkernel 默认服务器 */
   wispUrl: string
   /** Agent 单条命令超时（毫秒） */
@@ -58,8 +54,6 @@ const defaults: UnkernelConfig = {
   sound: true,
   display: true,
   persistentData: true,
-  worker: false,
-  cpus: 1,
   wispUrl: '',
   timeoutMs: 30_000,
 }
@@ -88,8 +82,6 @@ const read = (): UnkernelConfig => {
       display: typeof source.display === 'boolean' ? source.display : defaults.display,
       persistentData:
         typeof source.persistentData === 'boolean' ? source.persistentData : defaults.persistentData,
-      worker: typeof source.worker === 'boolean' ? source.worker : defaults.worker,
-      cpus: clamp(source.cpus ?? defaults.cpus, 1, 4),
       wispUrl: typeof source.wispUrl === 'string' ? source.wispUrl.trim().slice(0, 300) : '',
       timeoutMs: clamp(source.timeoutMs ?? defaults.timeoutMs, 5_000, 120_000),
     }
@@ -114,7 +106,6 @@ export const setUnkernelConfig = (patch: Partial<UnkernelConfig>) => {
   const next = { ...useUnkernelConfig.getState(), ...patch }
   next.distro = next.distro === 'debian' ? 'debian' : 'alpine'
   next.dataDiskMiB = clamp(next.dataDiskMiB, 4096, 32768)
-  next.cpus = clamp(next.cpus, 1, 4)
   next.timeoutMs = clamp(next.timeoutMs, 5_000, 120_000)
   next.wispUrl = next.wispUrl.trim().slice(0, 300)
   write(next)
@@ -150,8 +141,9 @@ export const unkernelUrl = (config = unkernelConfig()): string => {
   params.set('sound', config.sound ? '1' : '0')
   params.set('display', config.display ? '1' : '0')
   params.set('data', config.persistentData ? '1' : '0')
-  params.set('worker', config.worker || config.cpus > 1 ? '1' : '0')
-  params.set('cpus', String(config.cpus))
+  // CPU 数量与 Worker 线程交给页面自己的「设置 → 启动」管（和上面 mem 同理）：
+  // 传 cpus/worker 会把页面里的改动每次启动都覆盖掉。多 CPU 需要跨源隔离，
+  // 由本面板的「跨源隔离」开关负责开启（coi-sw.js），页面会随之自动启用 Worker。
   // 页面默认把 deb.debian.org 等纯 HTTP 主机交给它自己的 CORS 镜像
   // （mirror.unkernel.dev）用 fetch() 代答。该镜像只接受白名单里的 Origin
   // （https://unkernel.dev、http://localhost:* 等），本应用跑在别的源上

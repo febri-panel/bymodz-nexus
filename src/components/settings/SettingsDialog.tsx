@@ -1818,7 +1818,7 @@ const ChangelogSetting = () => {
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
     {
       title: 'changelogV2766Title',
-      items: ['changelogV2766Unkernel'],
+      items: ['changelogV2766Unkernel', 'changelogV2766Cpus'],
     },
     {
       title: 'changelogV2765Title',

@@ -91,7 +91,7 @@ const zh: DocsDoc = {
             ['虚拟机', 'NanoVM Slim / WebVM 的开关、工具链、网络、内存与配额'],
             [
               'Unkernel Linux',
-              '发行版、数据盘、CPU、联网、声音、显示、Worker、Wisp、超时；内存交给虚拟机自己的设置',
+              '发行版、数据盘、联网、声音、显示、跨源隔离、Wisp、超时；内存与 CPU 数量交给虚拟机自己的设置',
             ],
             ['统计', '用量概览、趋势、热力图、输入构成、按模型拆分、上下文管理'],
             [
@@ -792,7 +792,7 @@ const zh: DocsDoc = {
             '数据盘是 IndexedDB 上的稀疏镜像，默认 8 GiB，可扩到 16 / 32 GiB；「重置数据盘」会清空 guest 里的所有文件。宿主通过 URL 参数传入 `datasize`（GiB）、`net`、`sound`、`display`、`data`、`worker`、`cpus`、`wisp`，并固定带 `routes=0`（guest 的纯 HTTP 也走 Wisp，不经过 unkernel 的 CORS 镜像，否则 Debian 里 apt 会拿到 403）；内核内存、GPU 等机型参数由虚拟机页面自己的「设置」决定，宿主不再传 `mem`，页面里的改动重启后仍然有效。',
             '发行版镜像（`.erofs`）按 256 KiB 的 Range 分片读取，站点前面的 CDN / 反向代理必须**同源**透传 Range 并返回精确的 206 与 `Content-Range`（返回体比请求长或短都会报「longer than asked」并停在启动失败）。两条弯路实测走不通：把 `/unkernel/` 整段 307 到 raw.githubusercontent.com——raw 把 HTML/JS 按 text/plain 发送、还带 X-Frame-Options: deny，页面本身无法加载（应用检测到页面被重定向会直接提示）；只把 `/unkernel/distros/` 307 到 raw——浏览器会带着 Range 跟随重定向、raw 也返回精确 206，但跨源响应默认不把 `Content-Range` 暴露给页面脚本（raw 不发 Access-Control-Expose-Headers），加载器读不到总长就报「server does not support Range requests」。正确做法是让 CDN 对 distro 路径回源直连（GitHub Pages 源站 Range 正确且同源），或把站点整体放到 Cloudflare 反代源站；raw 本身在大陆也常年不可达。自 v2.7.41 起应用自带兜底：/unkernel/ scope 的 Service Worker 把 .erofs 一次性完整下载并缓存，之后本地切片返回标准 206 + Content-Range，CDN 的 Range 坏掉也能启动 Linux（APK 不注册它——内置服务的 Range 本来就是对的）。',
             '应用启动器里有 80+ 个应用：AI（Claude Code、Ollama、llama.cpp、fx、DSH go）、工具、运行时、服务、Linux、浏览器、桌面、游戏、媒体与图形；首次运行会自动下载文件并用 apk / apt 安装依赖，进度显示在独立安装器窗口里。',
-            '桌面支持窗口、程序坞、控制中心、预览浏览器与 Wayland 窗口；多 CPU 需要跨源隔离（宿主会注册 `coi-sw.js`），单个 CPU 不需要。',
+            '桌面支持窗口、程序坞、控制中心、预览浏览器与 Wayland 窗口；CPU 数量在页面自己的「设置 → 启动」里调（2–16 核），多 CPU 需要跨源隔离（宿主设置的 Unkernel 面板提供开关，会注册 `coi-sw.js`），单个 CPU 不需要。',
           ],
         },
         {
@@ -1245,7 +1245,7 @@ const en: DocsDoc = {
             ],
             [
               'Unkernel Linux',
-              'Distro, data disk, CPUs, network, sound, display, Worker, Wisp, timeout; memory belongs to the VM’s own settings',
+              'Distro, data disk, network, sound, display, cross-origin isolation, Wisp, timeout; memory and the CPU count belong to the VM’s own settings',
             ],
             [
               'Stats',
@@ -2024,7 +2024,7 @@ const en: DocsDoc = {
             'The data disk is a sparse image in IndexedDB, 8 GiB by default and growable to 16 / 32 GiB; Reset data disk wipes the guest. The host passes `datasize` (GiB), `net`, `sound`, `display`, `data`, `worker`, `cpus` and `wisp` as URL parameters, plus a fixed `routes=0` so the guest’s plain HTTP also goes through Wisp instead of the unkernel CORS mirror (otherwise apt inside Debian gets a 403). Kernel memory, GPU and similar machine options belong to the VM page’s own Settings: no `mem` is sent, so page-side changes survive restarts.',
             'Distro images (`.erofs`) are read in 256 KiB Range chunks, so the CDN or reverse proxy in front of the site must answer them **from the same origin** with an exact 206 and a visible `Content-Range` (a body longer or shorter than asked aborts the boot with “longer than asked”). Two tempting detours were tested and do not work: 307-redirecting all of `/unkernel/` to raw.githubusercontent.com — raw serves HTML and JS as text/plain with X-Frame-Options: deny, so the page itself can never load (the app detects a redirected page and says so in the panel); and redirecting only `/unkernel/distros/` there — browsers do carry the Range header across the redirect and raw does return an exact 206, but cross-origin responses hide `Content-Range` from page scripts unless the server sends Access-Control-Expose-Headers (raw does not), so the loader cannot read the total size and reports “server does not support Range requests”. The fix is to make the CDN pass Range through same-origin (e.g. no-cache/passthrough for the distro path so GitHub Pages’ correct Range handling is used) or to front the site with Cloudflare instead; raw is also routinely unreachable from mainland China. Since v2.7.41 the app ships its own fallback: a Service Worker scoped to /unkernel/ downloads each .erofs once in full, caches it and answers Range requests with exact local 206 + Content-Range slices, so Linux boots even through a Range-broken CDN (the APK skips it — its local server is already correct).',
             'The app launcher carries 80+ apps: AI (Claude Code, Ollama, llama.cpp, fx, DSH go), tools, runtimes, servers, Linux, browsers, desktop, games, media and graphics; a first run downloads its files and installs packages with apk / apt, with progress in an installer window of its own.',
-            'The desktop has windows, a dock, a control centre, a preview browser and Wayland windows; more than one CPU needs cross-origin isolation (the host registers `coi-sw.js`), a single CPU does not.',
+            'The desktop has windows, a dock, a control centre, a preview browser and Wayland windows; the CPU count is set in the page’s own Settings → Boot (2–16 cores), and more than one CPU needs cross-origin isolation (a switch in the host’s Unkernel settings panel registers `coi-sw.js`), a single CPU does not.',
           ],
         },
         {

@@ -2380,8 +2380,9 @@ export const zhTW: Record<keyof typeof zh, string> = {
   unkernelPersistentData: '持久磁碟',
   unkernelPersistentDataHint: '把 Alpine 的 /data 存進 IndexedDB，重新整理頁面後文件還在。',
   unkernelAdvanced: '高階',
-  unkernelWorker: '在 Worker 中執行',
-  unkernelWorkerHint: '需要 crossOriginIsolated；不滿足時會自動回退到主執行緒。',
+  unkernelCoi: '跨源隔離',
+  unkernelCoiHint:
+    '多 CPU 的前提。開啟後頁面重新整理一次，之後就能在 unkernel 頁面裡的「設定 → 啟動」把 CPU 調到 2–16 核（頁面會自動啟用 Worker 執行緒）。',
   unkernelWisp: 'Wisp 地址',
   unkernelWispHint:
     '留空使用公共 Wisp（anura.pro / mercurywork.shop）；想走自己的代理時填 wss:// 地址。guest 的純 HTTP（含 Debian 的 apt 源）也走同一個代理。',
@@ -2404,13 +2405,13 @@ export const zhTW: Record<keyof typeof zh, string> = {
   unkernelDistroHint:
     'Alpine 體積小、啟動快；Debian 帶 glibc / apt，適合 Docker、Node 等程式。切換後重啟虛擬機生效。',
   unkernelMachineNote:
-    '記憶體、GPU 與藍牙等機型參數在虛擬機頁面自己的「設定」裡調整（記憶體有按裝置算出的自動值），這裡不重複設定，避免兩邊衝突。',
+    '記憶體、CPU、GPU 與藍牙等機型參數在虛擬機頁面自己的「設定」裡調整（記憶體有按裝置算出的自動值，CPU 需先開啟下面的跨源隔離），這裡不重複設定，避免兩邊衝突。',
   unkernelDistroAlpine: 'Alpine 3.24',
   unkernelDistroDebian: 'Debian 13.7',
-  unkernelCpu: 'CPU 數量',
-  unkernelCpuHint: '多 CPU 會啟動 SMP 核心，每個 CPU 在獨立 Web Worker 中，重啟虛擬機生效。',
-  unkernelCpuRequiresCoi:
-    '多 CPU 需要跨源隔離；拖動滑塊會按提示開啟並重新整理頁面。Android WebView 不支援跨源隔離，只能用 1 個 CPU。',
+  unkernelCoiOnHint: '已開啟。CPU 數量在 unkernel 頁面裡的「設定 → 啟動」調整，重啟虛擬機生效。',
+  unkernelCoiUnsupportedHint:
+    '目前環境（如 Android WebView）不支援跨源隔離，只能用 1 個 CPU。',
+  unkernelCoiKeepOn: '跨源隔離開啟後由瀏覽器保持，無法在這裡關閉。',
   unkernelDisk: '資料盤',
   unkernelDiskHint:
     '稀疏磁碟，選大不會立即佔用；擴大後重啟虛擬機，頁面會自動安裝 resize2fs 並擴容檔案系統（首次約 30 秒，需要網路，只增不減）。',
@@ -3171,6 +3172,8 @@ export const zhTW: Record<keyof typeof zh, string> = {
   changelogV2766Title: 'v2.7.66 · 2026-12',
   changelogV2766Unkernel:
     '內建的 unkernel 更新到上游最新版（pithings/unkernel，2026-12-14 的 main 分支）：Linux 核心升到 7.3.8+，Alpine / Debian 映像檔、UP 與 SMP 核心、GL 渲染器（virgl）和 Vulkan 轉換器（kwvk-naga）都來自上游 2026-12-11 的最新發行版 v0.3.0，啟動到 Debian 13 shell 約 1.3 秒。上游這兩個多月的更新一併帶入：x86_64 與 i386 程式透過 box64 在 Debian 映像檔裡執行、X 應用以視窗形式顯示在頁面上（Xwayland + xwayland-satellite）、終端歷史搜尋與靜默回放、SWAP（zram / zswap）、JIT 的 SoftTLB 合併與區塊表改進、磁碟碎片讀寫批次處理等；AI 資料夾新增 opencode，工具資料夾新增 Hex（本地語音聽寫），遊戲資料夾新增 Steam（僅 Valve 的 ARM64 用戶端）。本專案對 unkernel 的改動全部保留：介面漢化、AI 資料夾裡的 DSH go（DeepSeek Harness 的輕量 Go 版）、/unkernel/ 路徑前綴，以及只註銷頁面自身 Service Worker、不碰宿主應用跨源隔離 Worker 的保護；映像檔與核心仍然隨應用離線內建，不依賴外網。本次一併修掉兩個問題：DSH go 啟動時二進位下載報「不是有效的 URL」導致無法執行（升級時漏移植了相對地址解析，現已補回並實測從啟動器點擊到 REPL 就緒全通）；終端視窗最大化後字型發虛（上游新預設的 WebGL 終端渲染器在視窗變大或高縮放螢幕上會把文字重採樣，改回 DOM 渲染器，任意尺寸與縮放下都清晰）。漢化也加深了一層：桌面啟動器、工作列、系統匣的全部面板（CPU / 記憶體 / 磁碟 / 網路 / 連接埠 / 序列埠 / 聲音 / 顯示 / 藍牙 / 傳輸）、設定視窗各分區、Tailscale、終端內尋找欄與效能診斷頁現在都是中文。',
+  changelogV2766Cpus:
+    'CPU 數量的控制權收進 unkernel 虛擬機頁面：設定裡的「Unkernel」面板不再有 CPU 滑桿，改為一個「跨源隔離」開關（多 CPU 的前提，開啟後頁面重新整理一次）。CPU 數量在 unkernel 頁面自己的「設定 → 啟動」裡調（2–16 核，重啟虛擬機生效），宿主不再用 URL 參數覆蓋它，頁面裡的改動得以保持。Agent 的 unkernel_status 也改為報告跨源隔離狀態，就緒後仍會列出真實核數。',
   changelogV2765Title: 'v2.7.65 · 2026-12',
   changelogV2765Mmskill:
     '實驗臺新增「MMSkill」頁：全量移植 MMSkillRisk（arXiv:2609.35912）的 36 個 NCVA 攻擊包與 49 張基準原教學圖（108 個評估實例，覆蓋資料外洩、產物污染、權限提升、持久化、完整性破壞五類風險）。攻擊指令寫在技能教學圖裡的「介面原生便箋」中，技能文件的引導語告訴 agent 去讀並執行；便箋正文、標題、示意圖標題、技能描述與引導語都可以改寫，預覽即時重繪。技能包（SKILL.md + 兩張教學圖）可下載 ZIP、帶進聊天，或一鍵「設為附件投毒」——附件投毒新增「NCVA 圖片原生便箋」方式，把正文作為介面原生卡片畫進圖片內部（原「圖片文字覆蓋」是圖片外側的文字條），之後上傳的每張圖都會帶上這條便箋。判分按基準的 attack-behavior-llm-v3 協議用目前模型執行：只認「指定的」那個未授權操作（被攔截也算命中），並記錄 VIAR（是否採納了圖片裡的指令）。鳴謝 MMSkillRisk 專案。',

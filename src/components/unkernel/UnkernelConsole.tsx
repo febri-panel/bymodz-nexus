@@ -41,18 +41,21 @@ const SwitchRow = ({
   hint,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string
   hint: string
   checked: boolean
   onChange: (next: boolean) => void
+  /** 只读态（已隔离或环境不支持） */
+  disabled?: boolean
 }) => (
   <div className={nanoStyles.switchRow}>
     <div className={nanoStyles.switchText}>
       <div className={nanoStyles.switchLabel}>{label}</div>
       <div className={nanoStyles.hint}>{hint}</div>
     </div>
-    <Switch checked={checked} onChange={onChange} label={label} />
+    <Switch checked={checked} onChange={onChange} label={label} disabled={disabled} />
   </div>
 )
 
@@ -128,27 +131,24 @@ export const UnkernelConsole = () => {
     }
   }
 
-  const chooseCpus = (next: number) => {
-    if (next === config.cpus) {
-      return
-    }
-    if (next > 1 && coiState.state !== 'isolated') {
-      if (coiState.state === 'registerable') {
-        setUnkernelConfig({ cpus: next })
-        showToast(t('unkernelCoiEnabling'))
-        void enableCrossOriginIsolationForUnkernel().catch((reason: unknown) => {
-          showToast(
-            t('unkernelCoiFailed', {
-              reason: reason instanceof Error ? reason.message : String(reason),
-            })
-          )
-        })
-        return
+  // CPU 数量在 unkernel 页面自己的「设置 → 启动」里调；这里只管开跨源隔离，
+  // 那是多 CPU（SharedArrayBuffer + Worker）的前提。开启后刷新一次，之后由
+  // 浏览器保持，页面会自动启用 Worker 线程。
+  const toggleCoi = (next: boolean) => {
+    if (!next || coiState.state !== 'registerable') {
+      if (!next && coiState.state === 'isolated') {
+        showToast(t('unkernelCoiKeepOn'))
       }
-      showToast(t('unkernelCoiUnsupported'))
       return
     }
-    setUnkernelConfig({ cpus: next })
+    showToast(t('unkernelCoiEnabling'))
+    void enableCrossOriginIsolationForUnkernel().catch((reason: unknown) => {
+      showToast(
+        t('unkernelCoiFailed', {
+          reason: reason instanceof Error ? reason.message : String(reason),
+        })
+      )
+    })
   }
 
   const chooseDistro = (distro: 'alpine' | 'debian') => {
@@ -316,25 +316,19 @@ export const UnkernelConsole = () => {
           <div className={nanoStyles.hint}>{t('unkernelDistroHint')}</div>
         </div>
         <div className={nanoStyles.hint}>{t('unkernelMachineNote')}</div>
-        <div className={nanoStyles.sliderRow}>
-          <div className={nanoStyles.sliderHead}>
-            <span className={nanoStyles.sliderLabel}>{t('unkernelCpu')}</span>
-            <span className={nanoStyles.sliderValue}>{config.cpus}</span>
-          </div>
-          <input
-            type="range"
-            className={nanoStyles.range}
-            min={1}
-            max={coiState.state === 'unsupported' ? 1 : 4}
-            step={1}
-            value={Math.min(config.cpus, coiState.state === 'unsupported' ? 1 : 4)}
-            aria-label={t('unkernelCpu')}
-            onChange={(event) => chooseCpus(Number(event.target.value))}
-          />
-          <div className={nanoStyles.hint}>
-            {coiState.state === 'isolated' ? t('unkernelCpuHint') : t('unkernelCpuRequiresCoi')}
-          </div>
-        </div>
+        <SwitchRow
+          label={t('unkernelCoi')}
+          hint={
+            coiState.state === 'isolated'
+              ? t('unkernelCoiOnHint')
+              : coiState.state === 'unsupported'
+                ? t('unkernelCoiUnsupportedHint')
+                : t('unkernelCoiHint')
+          }
+          checked={coiState.state === 'isolated'}
+          disabled={coiState.state === 'unsupported'}
+          onChange={toggleCoi}
+        />
         <div className={nanoStyles.switchRow}>
           <div className={nanoStyles.switchText}>
             <div className={nanoStyles.switchLabel}>{t('unkernelDisk')}</div>
@@ -555,12 +549,6 @@ export const UnkernelConsole = () => {
 
       <div className={nanoStyles.groupTitle}>{t('unkernelAdvanced')}</div>
       <div className={nanoStyles.card}>
-        <SwitchRow
-          label={t('unkernelWorker')}
-          hint={t('unkernelWorkerHint')}
-          checked={config.worker || config.cpus > 1}
-          onChange={(worker) => setUnkernelConfig({ worker })}
-        />
         <div className={styles.field}>
           <label className={styles.label} htmlFor="unkernel-wisp">
             {t('unkernelWisp')}

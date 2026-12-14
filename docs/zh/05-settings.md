@@ -162,10 +162,11 @@
 | Unkernel   | 数据盘             | 8192 MiB（8 GiB）         | `chat-demo:unkernel-config`                | 不受影响             |
 | Unkernel   | 网络 / 声音 / 显示 | 开 / 开 / 开              | `chat-demo:unkernel-config`                | 不受影响             |
 | Unkernel   | 持久磁盘           | 开                        | `chat-demo:unkernel-config`                | 不受影响             |
-| Unkernel   | Worker / CPU       | 关 / 1                    | `chat-demo:unkernel-config`                | 不受影响             |
+| Unkernel   | 跨源隔离（多 CPU 前提） | 关（面板可开启，开启后刷新一次） | 浏览器隔离状态（不在配置里） | 不受影响             |
 | Unkernel   | Wisp 地址          | 空（公共代理）            | `chat-demo:unkernel-config`                | 不受影响             |
 | Unkernel   | 命令超时           | 30000 毫秒                | `chat-demo:unkernel-config`                | 不受影响             |
 | Unkernel   | 内核内存（页面自己管） | 自动（手机 512 MiB、桌面 2048 MiB） | `kw.settings`（页面内设置，同一源） | 不受影响 |
+| Unkernel   | CPU 数量（页面自己管） | 1 核；开启跨源隔离后可在页面内「设置 → 启动」调 2–16 | `kw.settings`（页面内设置，同一源） | 不受影响 |
 | Unkernel   | 数据盘内容 / 快照  | 空                        | IndexedDB `kwdisk:kwdata`（页面）          | 不受影响             |
 | 会话列表   | 置顶               | 不置顶                    | IndexedDB `sessionSummaries.pinned`（随会话） | 不受影响             |
 | 输入栏     | 聊天模式           | 网页 Agent                | `chat-demo:chat-mode`                      | 不受影响             |
