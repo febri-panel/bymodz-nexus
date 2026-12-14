@@ -84,7 +84,14 @@ cd ../chat-demo-unrestricted && pnpm patch:unkernel
 
 DSH go 是 `go-deepseek` 仓库 `cmd/dsh-go` 的构建产物（aarch64 静态 Go 二进制，约 24 MiB），现在作为普通应用放在 `web/src/apps/agents/dsh-go.ts`，二进制从 `web/public/demos/dsh-go/dsh-go-linux-arm64` 随页面分发；应用里固定了它的 SHA-256 和字节数，重新编译后要同步更新这两个值，否则页面会拒绝把文件推入 guest。
 
-升级上游后，本项目对 unkernel 的改动要重新套回去（上游没有这些改动）：`web/vite.config.ts` 的 `base: process.env.KW_BASE ?? "/"`、`web/src/sw.ts` 里 `dropLegacyScope` 的 `coi-sw.js` 保护、`web/src/apps/agents/dsh-go.ts` 与 `agents/index.ts` 里的注册、`web/public/demos/dsh-go/`，以及整个 `web/src` 的汉化。汉化最省力的做法是从上一版的 `git diff` 里建「英文行 → 中文行」字典，对新版源码逐行替换；上游新增或改写过的英文行需要补翻，`tsc -p .` 会把因翻译而悬空的 import（例如 `plural`）报成 TS6133。
+升级上游后，本项目对 unkernel 的改动要逐条重新套回去（上游没有这些改动，2.7.66 就因漏了第一条导致 DSH go 下载报 "is not a valid URL"）：
+
+1. `web/src/download.ts` 的 `getFile()` 开头：`f = { ...f, url: new URL(f.url, location.href).href }` —— 把应用随页面分发的相对 URL 解析成绝对 URL（DSH go 的 `demos/dsh-go/...` 靠它）。
+2. `web/src/wterms.ts` 的 `TERM_OPTIONS` 用 `renderer: "dom"`（上游默认 "webgl"）—— GPU canvas 按 `cols×charWidth` 的小数 CSS 尺寸配取整的 backing store，最大化或高 DPR 下文字被重采样发虚；DOM 渲染器在任意尺寸与 DPR 下都是原生清晰。
+3. `web/vite.config.ts` 的 `base: process.env.KW_BASE ?? "/"`。
+4. `web/src/sw.ts` 里 `dropLegacyScope` 的 `coi-sw.js` 保护。
+5. `web/src/apps/agents/dsh-go.ts` 与 `agents/index.ts` 里的注册、`web/public/demos/dsh-go/`。
+6. 整个 `web/src` 的汉化（含 `index.html` 的 `lang="zh-CN"` 与启动文案）。字典重放只能命中上游没改过的行；上游新增或改写过的英文行要补翻，`tsc -p .` 会把因翻译而悬空的 import（例如 `plural`）报成 TS6133。2.7.66 起汉化面覆盖到 KDE 主题（启动器 / 面板 / 托盘）、控制中心全部小部件、设置各分区、Tailscale、终端查找栏与 profile / smp-probe 诊断页；其它主题（gnome / win2k / android / ios / mobile）仍是英文，属已知边界。
 
 宿主设置通过 URL 参数传入（`distro`、`datasize`、`net`、`sound`、`display`、`data`、`worker`、`cpus`、`wisp`），并固定带 `routes=0` 让 guest 的纯 HTTP 也走 Wisp（否则 Debian 的 apt 会被上游 CORS 镜像的 Origin 白名单挡成 403）；内核内存由页面自己的设置决定，宿主不传 `mem`。参数细节见 `src/services/unkernel/config.ts`。
 
