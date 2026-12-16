@@ -2265,7 +2265,7 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **边界**：需要 HTTPS/安全上下文与麦克风权限；Android WebView 的 getUserMedia 受壳层权限影响（APK 已申请录音权限）；通话走的是当前会话的模型与协议，本地模型同样可通话（TTS 仍走云端或自定义通道）。
 - **验证**：浏览器实测（假麦克风）——通话键出现、浮层挂载进入「正在聆听」、控制排齐全、挂断干净返回；酒馆横幅通话按钮在场；`tsc/lint/1195 测试`全绿。
 
-Android: `deepseek-unrestricted-2.7.68.apk` · versionCode 338 · 140.0 MiB · SHA-256 `66873e0db030389f7073a256cff46f33e953593ddaa9caa3fe1f9ffbc3c3a9e8`
+Android: `deepseek-unrestricted-2.7.68.apk` · versionCode 338 · 140.0 MiB · SHA-256 `8e22ae087f215393877c6bd7dcd14f312faf4db2b840c67976484c8baf8cf293`
 
 Android: `deepseek-unrestricted-2.7.67.apk` · versionCode 337 · 140.0 MiB · SHA-256 `15eb1ad35808e5329f8d6c001434e69d92da83ebbd23dfcfb849fe9936abc1d0`
 

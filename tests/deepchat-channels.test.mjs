@@ -225,6 +225,16 @@ test('UI 接线：设置分组、输入栏入口、App 浮层、酒馆通话按�
   const dialog = read('components/settings/SettingsDialog.tsx')
   assert.match(dialog, /<ServiceChannelsSetting \/>/)
   assert.match(dialog, /<VoiceCallSetting \/>/)
+  // 2.7.68 视觉统一：通道与通话设置必须走设置页标准原语（cell/row/connectorField/
+  // poisonTextarea/ParamControl），禁止再引入 telemetryFields 紧凑网格或自造 settingsCard
+  const channels = read('components/settings/ChannelSettings.tsx')
+  assert.match(channels, /styles\.cell/)
+  assert.match(channels, /styles\.connectorRow/)
+  assert.match(channels, /styles\.connectorField/)
+  assert.match(channels, /styles\.poisonTextarea/)
+  assert.match(channels, /ParamControl/)
+  assert.doesNotMatch(channels, /telemetryFields/)
+  assert.doesNotMatch(channels, /styles\.settingsCard/)
   const input = read('components/chatInput/ChatInput.tsx')
   assert.match(input, /startVoiceCall\(sessionId\)/)
   assert.match(input, /showVoiceCall/)

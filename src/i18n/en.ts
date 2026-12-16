@@ -398,6 +398,17 @@ export const en = {
   channelMethodLabel: 'HTTP method',
   channelQueryParamLabel: 'Query parameter name',
   channelMaxResultsLabel: 'Maximum results',
+  channelAsrDesc: 'Follow: DeepSeek /v1/tools/asr · Custom: OpenAI-compatible /audio/transcriptions',
+  channelTtsDesc:
+    'Follow: DeepSeek /v1/tools/tts · Custom: OpenAI-compatible /audio/speech; shared by read-aloud and calls',
+  channelImageGenDesc: 'Once enabled with a model, the agent gains a generate_image tool (/images or Responses)',
+  channelWebSearchDesc:
+    'Custom lets the model run multi-round searches natively (SearXNG / Tavily / Serper and similar)',
+  channelRequireConfirmDesc: 'Ask for confirmation before every generation; off means the model just draws',
+  voiceCallEnabledDesc: 'Shows the call button in the idle composer and the tavern chat bar; off hides both',
+  voiceAutoSendDesc: 'A pause past the threshold below sends automatically; off requires pressing Send now',
+  voiceBargeInDesc: 'Speaking over the assistant stops playback and reopens listening',
+  voiceSilenceDesc: 'How long silence counts as done speaking (400–4000 ms)',
   voiceCallSectionTitle: 'Voice call',
   voiceCallEnabledLabel: 'Enable voice calls',
   voiceAutoSendLabel: 'Send automatically when you stop',

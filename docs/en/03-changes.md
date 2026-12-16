@@ -2275,7 +2275,7 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **Boundaries**: needs a secure context and microphone permission; Android WebView getUserMedia depends on shell permissions (the APK requests recording); calls use the session’s current model/protocol, local models included (TTS still goes cloud or custom channel).
 - **Verification**: browser run (fake microphone) — call button appears, overlay mounts into “listening”, full control row, hang-up returns cleanly; tavern banner button present; `tsc` / lint / 1195 tests green.
 
-Android: `deepseek-unrestricted-2.7.68.apk` · versionCode 338 · 140.0 MiB · SHA-256 `66873e0db030389f7073a256cff46f33e953593ddaa9caa3fe1f9ffbc3c3a9e8`
+Android: `deepseek-unrestricted-2.7.68.apk` · versionCode 338 · 140.0 MiB · SHA-256 `8e22ae087f215393877c6bd7dcd14f312faf4db2b840c67976484c8baf8cf293`
 
 Android: `deepseek-unrestricted-2.7.67.apk` · versionCode 337 · 140.0 MiB · SHA-256 `15eb1ad35808e5329f8d6c001434e69d92da83ebbd23dfcfb849fe9936abc1d0`
 

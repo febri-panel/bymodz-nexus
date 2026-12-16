@@ -19,23 +19,52 @@ import type {
 } from '../../services/settings.js'
 import { Select } from '../base/Select.js'
 import { Switch } from '../base/Switch.js'
+import { ParamControl } from './ParamControls.js'
 import styles from './Settings.module.css'
 
 /**
- * 服务通道设置（2.7.68 移植自 DeepChat ModelSettings 通道区）：
- * 语音识别 / 语音合成 / 生图 / 联网搜索四个子能力各自可「跟随主服务」或
- * 「自定义渠道」（OpenAI 兼容端点 / 任意 HTTP 搜索端点）。
- * 通道字段全部即时写 localStorage；密钥只存本机，不进导出历史包以外的任何远端。
+ * 服务通道与语音通话设置（2.7.68）——视觉统一重制版：
+ * 不再自造卡片样式，全部走设置页既有原语——
+ * `cell`（带自动分隔线的区块）、`row + text/label/description + 右侧控件`
+ * （SettingCell 同款行）、`connectorRow / connectorField + telemetryInput`
+ * （同页 MCP 连接器区块的字段形态）、`poisonTextarea`（关键词拒答同款文本域）、
+ * `ParamControl`（数值滑杆，与每日用量限制一致）。
  */
 
+const ModeSelect = ({
+  title,
+  mode,
+  onChange,
+}: {
+  title: string
+  mode: ServiceChannelConfig['mode']
+  onChange: (next: ServiceChannelConfig['mode']) => void
+}) => {
+  const t = useTranslate()
+  return (
+    <Select
+      value={mode}
+      options={[
+        { value: 'inherit', label: t('channelModeInherit') },
+        { value: 'custom', label: t('channelModeCustom') },
+      ]}
+      ariaLabel={title}
+      onChange={(value) => onChange(value === 'custom' ? 'custom' : 'inherit')}
+    />
+  )
+}
+
+/** 一个子能力通道卡：行头（标题+说明+模式选择），custom 时展开字段组 */
 const ChannelCard = <T extends ServiceChannelConfig>({
   title,
+  description,
   channel,
   modelPlaceholder,
   withVoice = false,
   onChange,
 }: {
   title: string
+  description: string
   channel: T
   modelPlaceholder: string
   withVoice?: boolean
@@ -43,23 +72,22 @@ const ChannelCard = <T extends ServiceChannelConfig>({
 }) => {
   const t = useTranslate()
   return (
-    <div className={styles.settingsCard}>
-      <div className={styles.telemetryField}>
-        <span className={styles.telemetryFieldLabel}>{title}</span>
-        <Select
-          value={channel.mode}
-          options={[
-            { value: 'inherit', label: t('channelModeInherit') },
-            { value: 'custom', label: t('channelModeCustom') },
-          ]}
-          ariaLabel={title}
-          onChange={(mode) => onChange({ ...channel, mode: mode === 'custom' ? 'custom' : 'inherit' })}
+    <div className={styles.cell}>
+      <div className={styles.connectorRow}>
+        <span className={styles.text}>
+          <span className={styles.label}>{title}</span>
+          <span className={styles.description}>{description}</span>
+        </span>
+        <ModeSelect
+          title={title}
+          mode={channel.mode}
+          onChange={(mode) => onChange({ ...channel, mode })}
         />
       </div>
       {channel.mode === 'custom' ? (
-        <div className={styles.telemetryFields}>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelBaseUrlLabel')}</span>
+        <>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelBaseUrlLabel')}</span>
             <input
               className={styles.telemetryInput}
               type="url"
@@ -69,8 +97,8 @@ const ChannelCard = <T extends ServiceChannelConfig>({
               onChange={(event) => onChange({ ...channel, baseUrl: event.target.value })}
             />
           </label>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelApiKeyLabel')}</span>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelApiKeyLabel')}</span>
             <input
               className={styles.telemetryInput}
               type="password"
@@ -81,8 +109,8 @@ const ChannelCard = <T extends ServiceChannelConfig>({
               onChange={(event) => onChange({ ...channel, apiKey: event.target.value })}
             />
           </label>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelModelLabel')}</span>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelModelLabel')}</span>
             <input
               className={styles.telemetryInput}
               spellCheck={false}
@@ -92,8 +120,8 @@ const ChannelCard = <T extends ServiceChannelConfig>({
             />
           </label>
           {withVoice && 'voice' in channel ? (
-            <label className={styles.telemetryField}>
-              <span className={styles.telemetryFieldLabel}>{t('channelVoiceLabel')}</span>
+            <label className={styles.connectorField}>
+              <span className={styles.label}>{t('channelVoiceLabel')}</span>
               <input
                 className={styles.telemetryInput}
                 spellCheck={false}
@@ -105,7 +133,7 @@ const ChannelCard = <T extends ServiceChannelConfig>({
               />
             </label>
           ) : null}
-        </div>
+        </>
       ) : null}
     </div>
   )
@@ -117,9 +145,12 @@ const ImageGenCard = () => {
   const patch = (part: Partial<ImageGenChannelConfig>) =>
     setImageGenChannel({ ...channel, ...part })
   return (
-    <div className={styles.settingsCard}>
-      <div className={styles.telemetryField}>
-        <span className={styles.telemetryFieldLabel}>{t('channelImageGenTitle')}</span>
+    <div className={styles.cell}>
+      <div className={styles.connectorRow}>
+        <span className={styles.text}>
+          <span className={styles.label}>{t('channelImageGenTitle')}</span>
+          <span className={styles.description}>{t('channelImageGenDesc')}</span>
+        </span>
         <Switch
           checked={channel.enabled}
           onChange={(enabled) => patch({ enabled })}
@@ -127,9 +158,11 @@ const ImageGenCard = () => {
         />
       </div>
       {channel.enabled ? (
-        <div className={styles.telemetryFields}>
-          <div className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelProtocolLabel')}</span>
+        <>
+          <div className={styles.connectorRow}>
+            <span className={styles.text}>
+              <span className={styles.label}>{t('channelProtocolLabel')}</span>
+            </span>
             <Select
               value={channel.protocol}
               options={[
@@ -146,8 +179,8 @@ const ImageGenCard = () => {
               }
             />
           </div>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelBaseUrlLabel')}</span>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelBaseUrlLabel')}</span>
             <input
               className={styles.telemetryInput}
               type="url"
@@ -157,8 +190,8 @@ const ImageGenCard = () => {
               onChange={(event) => patch({ baseUrl: event.target.value })}
             />
           </label>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelApiKeyLabel')}</span>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelApiKeyLabel')}</span>
             <input
               className={styles.telemetryInput}
               type="password"
@@ -169,8 +202,8 @@ const ImageGenCard = () => {
               onChange={(event) => patch({ apiKey: event.target.value })}
             />
           </label>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelModelLabel')}</span>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelModelLabel')}</span>
             <input
               className={styles.telemetryInput}
               spellCheck={false}
@@ -179,8 +212,8 @@ const ImageGenCard = () => {
               onChange={(event) => patch({ model: event.target.value })}
             />
           </label>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelSizeLabel')}</span>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelSizeLabel')}</span>
             <input
               className={styles.telemetryInput}
               spellCheck={false}
@@ -189,8 +222,8 @@ const ImageGenCard = () => {
               onChange={(event) => patch({ size: event.target.value })}
             />
           </label>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelHeadersLabel')}</span>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelHeadersLabel')}</span>
             <input
               className={styles.telemetryInput}
               spellCheck={false}
@@ -199,15 +232,18 @@ const ImageGenCard = () => {
               onChange={(event) => patch({ customHeaders: event.target.value })}
             />
           </label>
-          <div className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelRequireConfirmLabel')}</span>
+          <div className={styles.connectorRow}>
+            <span className={styles.text}>
+              <span className={styles.label}>{t('channelRequireConfirmLabel')}</span>
+              <span className={styles.description}>{t('channelRequireConfirmDesc')}</span>
+            </span>
             <Switch
               checked={channel.requireConfirm}
               onChange={(requireConfirm) => patch({ requireConfirm })}
               label={t('channelRequireConfirmLabel')}
             />
           </div>
-        </div>
+        </>
       ) : null}
     </div>
   )
@@ -219,23 +255,22 @@ const WebSearchCard = () => {
   const patch = (part: Partial<WebSearchChannelConfig>) =>
     setWebSearchChannel({ ...channel, ...part })
   return (
-    <div className={styles.settingsCard}>
-      <div className={styles.telemetryField}>
-        <span className={styles.telemetryFieldLabel}>{t('channelWebSearchTitle')}</span>
-        <Select
-          value={channel.mode}
-          options={[
-            { value: 'inherit', label: t('channelModeInherit') },
-            { value: 'custom', label: t('channelModeCustom') },
-          ]}
-          ariaLabel={t('channelWebSearchTitle')}
-          onChange={(mode) => patch({ mode: mode === 'custom' ? 'custom' : 'inherit' })}
+    <div className={styles.cell}>
+      <div className={styles.connectorRow}>
+        <span className={styles.text}>
+          <span className={styles.label}>{t('channelWebSearchTitle')}</span>
+          <span className={styles.description}>{t('channelWebSearchDesc')}</span>
+        </span>
+        <ModeSelect
+          title={t('channelWebSearchTitle')}
+          mode={channel.mode}
+          onChange={(mode) => patch({ mode })}
         />
       </div>
       {channel.mode === 'custom' ? (
-        <div className={styles.telemetryFields}>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelEndpointLabel')}</span>
+        <>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelEndpointLabel')}</span>
             <input
               className={styles.telemetryInput}
               type="url"
@@ -245,8 +280,10 @@ const WebSearchCard = () => {
               onChange={(event) => patch({ endpoint: event.target.value })}
             />
           </label>
-          <div className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelMethodLabel')}</span>
+          <div className={styles.connectorRow}>
+            <span className={styles.text}>
+              <span className={styles.label}>{t('channelMethodLabel')}</span>
+            </span>
             <Select
               value={channel.method}
               options={[
@@ -257,8 +294,8 @@ const WebSearchCard = () => {
               onChange={(method) => patch({ method: method === 'GET' ? 'GET' : 'POST' })}
             />
           </div>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelApiKeyLabel')}</span>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelApiKeyLabel')}</span>
             <input
               className={styles.telemetryInput}
               type="password"
@@ -268,8 +305,8 @@ const WebSearchCard = () => {
               onChange={(event) => patch({ apiKey: event.target.value })}
             />
           </label>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelQueryParamLabel')}</span>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelQueryParamLabel')}</span>
             <input
               className={styles.telemetryInput}
               spellCheck={false}
@@ -278,19 +315,21 @@ const WebSearchCard = () => {
               onChange={(event) => patch({ queryParam: event.target.value })}
             />
           </label>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelMaxResultsLabel')}</span>
-            <input
-              className={styles.telemetryInput}
-              type="number"
+          <div className={styles.connectorRow}>
+            <span className={styles.text}>
+              <span className={styles.label}>{t('channelMaxResultsLabel')}</span>
+            </span>
+            <ParamControl
+              label={t('channelMaxResultsLabel')}
+              value={channel.maxResults}
               min={1}
               max={20}
-              value={channel.maxResults}
-              onChange={(event) => patch({ maxResults: Number(event.target.value) })}
+              step={1}
+              onChange={(value) => patch({ maxResults: value ?? 5 })}
             />
-          </label>
-          <label className={styles.telemetryField}>
-            <span className={styles.telemetryFieldLabel}>{t('channelHeadersLabel')}</span>
+          </div>
+          <label className={styles.connectorField}>
+            <span className={styles.label}>{t('channelHeadersLabel')}</span>
             <input
               className={styles.telemetryInput}
               spellCheck={false}
@@ -299,13 +338,13 @@ const WebSearchCard = () => {
               onChange={(event) => patch({ customHeaders: event.target.value })}
             />
           </label>
-        </div>
+        </>
       ) : null}
     </div>
   )
 }
 
-/** 模型分组的「服务通道」小节 */
+/** 模型分组末尾的「服务通道」小节 */
 export const ServiceChannelsSetting = () => {
   const t = useTranslate()
   const asrChannel = useSettings((state) => state.asrChannel)
@@ -313,15 +352,16 @@ export const ServiceChannelsSetting = () => {
   return (
     <>
       <div className={styles.groupLabel}>{t('modelSettingsChannelsTitle')}</div>
-      <div className={styles.description}>{t('modelSettingsChannelsHint')}</div>
       <ChannelCard
         title={t('channelAsrTitle')}
+        description={t('channelAsrDesc')}
         channel={asrChannel}
         modelPlaceholder="whisper-1"
         onChange={setAsrChannel}
       />
       <ChannelCard
         title={t('channelTtsTitle')}
+        description={t('channelTtsDesc')}
         channel={ttsChannel}
         modelPlaceholder="tts-1"
         withVoice
@@ -333,7 +373,7 @@ export const ServiceChannelsSetting = () => {
   )
 }
 
-/** 通用分组的「语音通话」小节（2.7.68，含 dsh-Go 风格通话参数） */
+/** 通用分组的「语音通话」小节 */
 export const VoiceCallSetting = () => {
   const t = useTranslate()
   const voiceCallEnabled = useSettings((state) => state.voiceCallEnabled)
@@ -343,57 +383,79 @@ export const VoiceCallSetting = () => {
   const voiceSilenceMs = useSettings((state) => state.voiceSilenceMs)
   return (
     <>
-      <div className={styles.groupLabel}>{t('voiceCallSectionTitle')}</div>
-      <div className={styles.settingsCard}>
-        <div className={styles.telemetryField}>
-          <span className={styles.telemetryFieldLabel}>{t('voiceCallEnabledLabel')}</span>
+      <div className={styles.cell}>
+        <div className={styles.row}>
+          <span className={styles.text}>
+            <span className={styles.label}>{t('voiceCallEnabledLabel')}</span>
+            <span className={styles.description}>{t('voiceCallEnabledDesc')}</span>
+          </span>
           <Switch
             checked={voiceCallEnabled}
             onChange={setVoiceCallEnabled}
             label={t('voiceCallEnabledLabel')}
           />
         </div>
-        <div className={styles.telemetryField}>
-          <span className={styles.telemetryFieldLabel}>{t('voiceAutoSendLabel')}</span>
-          <Switch
-            checked={voiceAutoSend}
-            onChange={setVoiceAutoSend}
-            label={t('voiceAutoSendLabel')}
-          />
-        </div>
-        <div className={styles.telemetryField}>
-          <span className={styles.telemetryFieldLabel}>{t('voiceBargeInLabel')}</span>
-          <Switch
-            checked={voiceBargeIn}
-            onChange={setVoiceBargeIn}
-            label={t('voiceBargeInLabel')}
-          />
-        </div>
-        <label className={styles.telemetryField}>
-          <span className={styles.telemetryFieldLabel}>
-            {t('voiceSilenceLabel')}（{voiceSilenceMs} ms）
-          </span>
-          <input
-            className={styles.telemetryInput}
-            type="range"
-            min={400}
-            max={4000}
-            step={100}
-            value={voiceSilenceMs}
-            onChange={(event) => setVoiceSilenceMs(Number(event.target.value))}
-          />
-        </label>
-        <div className={styles.systemPromptWrapper}>
-          <span className={styles.systemPromptLabel}>{t('voiceSystemPromptLabel')}</span>
-          <div className={styles.systemPromptDescription}>{t('voiceSystemPromptHint')}</div>
+      </div>
+      {voiceCallEnabled ? (
+        <>
+          <div className={styles.cell}>
+            <div className={styles.row}>
+              <span className={styles.text}>
+                <span className={styles.label}>{t('voiceAutoSendLabel')}</span>
+                <span className={styles.description}>{t('voiceAutoSendDesc')}</span>
+              </span>
+              <Switch
+                checked={voiceAutoSend}
+                onChange={setVoiceAutoSend}
+                label={t('voiceAutoSendLabel')}
+              />
+            </div>
+          </div>
+          <div className={styles.cell}>
+            <div className={styles.row}>
+              <span className={styles.text}>
+                <span className={styles.label}>{t('voiceBargeInLabel')}</span>
+                <span className={styles.description}>{t('voiceBargeInDesc')}</span>
+              </span>
+              <Switch
+                checked={voiceBargeIn}
+                onChange={setVoiceBargeIn}
+                label={t('voiceBargeInLabel')}
+              />
+            </div>
+          </div>
+        </>
+      ) : null}
+      <div className={styles.cell}>
+        <div className={styles.text}>
+          <div className={styles.label}>{t('voiceSystemPromptLabel')}</div>
+          <div className={styles.description}>{t('voiceSystemPromptHint')}</div>
           <textarea
-            className={styles.systemPromptTextarea}
+            className={styles.poisonTextarea}
             rows={4}
             maxLength={4000}
             placeholder={t('voiceSystemPromptPlaceholder')}
             value={voiceSystemPrompt}
             onChange={(event) => setVoiceSystemPrompt(event.target.value)}
             aria-label={t('voiceSystemPromptLabel')}
+            spellCheck={false}
+            disabled={!voiceCallEnabled}
+          />
+        </div>
+      </div>
+      <div className={styles.cell}>
+        <div className={styles.connectorRow}>
+          <span className={styles.text}>
+            <span className={styles.label}>{t('voiceSilenceLabel')}</span>
+            <span className={styles.description}>{t('voiceSilenceDesc')}</span>
+          </span>
+          <ParamControl
+            label={t('voiceSilenceLabel')}
+            value={voiceSilenceMs}
+            min={400}
+            max={4000}
+            step={100}
+            onChange={(value) => setVoiceSilenceMs(value ?? 900)}
           />
         </div>
       </div>
