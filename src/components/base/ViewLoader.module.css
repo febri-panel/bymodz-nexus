@@ -1,0 +1,26 @@
+/* 懒加载视图统一加载态（2.7.67 反馈1）：居中排版对齐 App.module.css 的 loadingState */
+
+.wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 120px;
+  padding: 24px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
+.bars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(1.6);
+}
+
+.text {
+  margin-top: 8px;
+}

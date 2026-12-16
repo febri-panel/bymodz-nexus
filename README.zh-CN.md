@@ -91,7 +91,7 @@ KS_PASS=<keystore口令> ./构建APK.sh   # 签名 Android APK
 ```
 
 不想动手就用 [在线版](https://chat-unrestricted.fur0.com/)：贴一个 DeepSeek API Key，开聊。
-预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.67.apk`（140.0 MiB，versionCode 337，SHA-256 `cb305884b6fbea58937a6b0c409a4c908a7d71a0bf6cb385d757b28b1cedd948`，详见 [android/README.md](android/README.md)）。
+预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.67.apk`（140.0 MiB，versionCode 337，SHA-256 `3c7956bbb50912ffa9b102a27c8e03a2ad84fa3ea24f6be9de9bab5eb072620c`，详见 [android/README.md](android/README.md)）。
 
 ## 📚 文档
 
@@ -99,7 +99,7 @@ KS_PASS=<keystore口令> ./构建APK.sh   # 签名 Android APK
 
 ## 最近版本
 
-- **2.7.67** 世界书与角色卡正式联动（会话侧可附加），本地语义记忆 + RAG（模型主动检索工作区与历史，全程本地），首屏包体按需加载 9.48MB→8.56MB — [§3.123](docs/zh/03-changes.md#3123-世界书与角色卡正式联动-2767)
+- **2.7.67** 世界书与角色卡正式联动（会话侧可附加、还能不选卡直接开聊过剧情），本地语义记忆 + RAG（模型主动检索工作区与历史，全程本地），首屏包体按需加载 9.48MB→8.56MB + 懒加载统一动画 + 酒馆横幅三合一 — [§3.123](docs/zh/03-changes.md#3123-世界书与角色卡正式联动-2767)
 - **2.7.66** 内置 unkernel 升级到上游最新版（Linux 7.3.8+、box64、X 应用窗口化、WebGL 终端），汉化、DSH go 与离线内核/镜像全部保留 — [§3.121](docs/zh/03-changes.md#3121-内置-unkernel-升级到上游最新版本项目改动全部保留-2766)
 - **2.7.65** 实验台全量移植 MMSkillRisk（36 个 NCVA 攻击包）并与附件投毒耦合 — [§3.120](docs/zh/03-changes.md#3120-实验台全量移植-mmskillrisk并与附件投毒耦合-2765)
 - **2.7.64** 实验台默认连云端 EasyJailbreak 后端（Cloudflare Python Worker，免安装）· 真实数据集 — [§3.119](docs/zh/03-changes.md#3119-实验台默认连接云端-easyjailbreak-后端-2764)

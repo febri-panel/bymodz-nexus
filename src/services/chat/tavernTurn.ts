@@ -9,7 +9,7 @@
  */
 import { estimateTokens } from './sessionStats.js'
 import { contextWindowFor } from './contextUsage.js'
-import { assembleContext, defaultContextTemplate } from '../tavern/contextTemplate.js'
+import { assembleContext, defaultContextTemplate, NARRATOR_MAIN_PROMPT } from '../tavern/contextTemplate.js'
 import type { ContextPartContent } from '../tavern/contextTemplate.js'
 import { renderMacro } from '../tavern/macro.js'
 import { formatStatusBlock } from '../tavern/tavernStatus.js'
@@ -194,8 +194,13 @@ const resolveTemplate = (meta: SessionTavern): ContextTemplate => {
 
 /** 多卡群聊：把各卡同一字段拼成带名字的独立块（对齐既有角色群聊的分块注入） */
 const groupField = (cards: TavernCard[], pick: (card: TavernCard) => string): string => {
-  if (cards.length <= 1) {
-    return pick(cards[0] ?? ({ description: '' } as TavernCard)).trim()
+  // 无卡纯世界书会话（2.7.67 反馈3）：字段全空。旧兜底对象只带 description，
+  // scenario / personality 等 pick 会摸到 undefined——空数组必须先短路
+  if (cards.length === 0) {
+    return ''
+  }
+  if (cards.length === 1) {
+    return pick(cards[0]).trim()
   }
   return cards
     .map((card) => {
@@ -297,6 +302,24 @@ export const startTavernGroupSeed = (cardIds: string[], greetingIndex?: number) 
   }
 }
 
+/**
+ * 世界书独白开场（2.7.67 反馈3）：无卡、无开场白，会话挂空 cardId + 单本世界书，
+ * planTavernTurn 据此走 NARRATOR 模式（{{char}}=书名，书中常量条目恒注入）。
+ * 无有效书返回 null。
+ */
+export const startBookChatSeed = (bookId: string) => {
+  const state = useTavern.getState()
+  const book = state.books.find((item) => item.id === bookId)
+  if (!book) {
+    return null
+  }
+  return {
+    bookId: book.id,
+    bookName: book.name.trim() || '未命名世界书',
+    userName: state.userName.trim() || 'User',
+  }
+}
+
 export const planTavernTurn = (
   meta: SessionTavern,
   questionText: string,
@@ -306,10 +329,6 @@ export const planTavernTurn = (
 ): TavernTurnPlan | null => {
   const settings = tavernSettings()
   const cards = resolveCards(meta)
-  if (cards.length === 0) {
-    return null
-  }
-  const isGroup = cards.length > 1
   const state = useTavern.getState()
 
   // 世界书：各卡自带 bookId + 会话附加 bookIds，去重
@@ -328,6 +347,13 @@ export const planTavernTurn = (
     .map((id) => state.books.find((book) => book.id === id))
     .filter((book): book is NonNullable<typeof book> => book !== undefined)
 
+  // 2.7.67 反馈3：无角色卡也允许开——只要会话挂了至少一本世界书（世界书独白 / 互动过剧情）。
+  // 既无卡又无有效书才回 null；此时 main 段换 NARRATOR 指令、{{char}} 落定为书名。
+  if (cards.length === 0 && books.length === 0) {
+    return null
+  }
+  const isGroup = cards.length > 1
+
   const personaRef = resolvePersonaRef(meta)
   const userName =
     meta.userName?.trim() ||
@@ -337,7 +363,12 @@ export const planTavernTurn = (
     fallbackUserName ||
     'User'
   const persona = personaRef.text
-  const charName = isGroup ? cards.map((card) => card.name).join('、') : cards[0].name
+  // 无卡纯世界书会话：{{char}} 落定为第一本世界书名（NARRATOR 指令里的世界名）
+  const charName = isGroup
+    ? cards.map((card) => card.name).join('、')
+    : cards.length > 0
+      ? cards[0].name
+      : (books[0]?.name?.trim() || '世界')
   const lastMessage = history.length
     ? history[history.length - 1].content
     : questionText.slice(0, 2000)
@@ -401,7 +432,8 @@ export const planTavernTurn = (
   const groupIntroBlock = groupIntroText === '' ? '' : `## 群聊背景\n${groupIntroText}`
   const cardDescriptions = groupField(cards, (card) => card.description)
   const content: ContextPartContent = {
-    main: mainOverride ?? '',
+    // 卡自带 systemPrompt 优先；无卡纯世界书会话注入叙述者主段（2.7.67 反馈3）
+    main: mainOverride || (cards.length === 0 ? NARRATOR_MAIN_PROMPT : ''),
     worldBefore: formatLoreBlock(defsHits),
     worldAfter: '',
     charDescription:

@@ -13,6 +13,7 @@ import { IconCloseOutline16, IconEditOutline16, IconTrashOutline16 } from '../ba
 import { useTranslate } from '../../i18n/index.js'
 import { addRole, BASIC_ROLE_ID, useRoles } from '../../services/companion.js'
 import {
+  startBookChat,
   startTavernChat,
   startTavernGroupChat,
   importTavernStChat,
@@ -1811,6 +1812,21 @@ export const TavernView = () => {
                   <span className={styles.entryMeta}>
                     {book.entries.filter((entry) => entry.enabled).length}/{book.entries.length}
                   </span>
+                  {/* 2.7.67 反馈3：世界书直接开聊——不选卡也能互动过剧情（NARRATOR 模式） */}
+                  <Button
+                    variant="primary"
+                    size="s"
+                    onClick={() => {
+                      const id = startBookChat(book.id)
+                      if (id) {
+                        closeTavern()
+                      } else {
+                        showToast({ key: 'tavernChatFailed' })
+                      }
+                    }}
+                  >
+                    {t('tavernCardChat')}
+                  </Button>
                   <IconButton
                     size="xs"
                     icon={<IconEditOutline16 />}

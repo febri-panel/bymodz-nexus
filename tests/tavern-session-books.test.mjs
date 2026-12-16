@@ -133,10 +133,13 @@ test('chat/store 提供 setSessionTavernBooks 写入口并钳上限', () => {
   assert.match(types, /SESSION_BOOKS: 20,/)
 })
 
-test('会话页渲染 TavernBooksBar，卡自带的书在勾选条上恒开', () => {
+test('会话页把世界书勾选并入合并横幅 TavernSessionBar，卡自带的书恒开', () => {
   const view = read('components/session/SessionView.tsx')
-  assert.match(view, /const TavernBooksBar = /)
-  assert.match(view, /<TavernBooksBar key=\{session\.id\} session=\{session\} \/>/)
+  assert.match(view, /const TavernSessionBar = /)
+  assert.match(view, /<TavernSessionBar/)
+  // 三条并一块（2.7.67 反馈2）：旧的独立两条组件不再存在
+  assert.doesNotMatch(view, /const TavernBooksBar = /)
+  assert.doesNotMatch(view, /const TavernGroupIntroBar = /)
   assert.match(view, /setSessionTavernBooks\(session\.id, next\)/)
   assert.match(view, /disabled=\{fromCard\}/)
 })

@@ -2222,7 +2222,10 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **背景**：用户反馈「酒馆导入世界书以后，在角色卡这边只看到开始对话，直接点不会和世界书联动」。查装配层：`planTavernTurn` 一直支持「卡自带 bookId + 会话附加 bookIds」两条通道去重合并，但 `bookIds` 在界面上**没有任何写入口**——导入的书要么提前在卡编辑页的下拉里绑好，要么根本进不了对话；而卡编辑页的入口又藏在编辑弹窗内，从卡列表直接点「开始对话」时完全感知不到。
 - **会话侧**：酒馆会话消息区上方新增「附加世界书」勾选条（`TavernBooksBar`）：汇总行显示「卡自带 N 本 · 会话附加 M 本」，展开列出世界书库全部书目，勾选即写 `SessionTavern.bookIds`（`setSessionTavernBooks`，去重、剔空、钳 20 本，传空清除）；卡绑定的书标注「卡自带」并恒为勾选态，避免重复语义。下一轮对话即生效，不落消息历史。
 - **引导侧**：世界书页签工具栏加一行常驻用法说明（两条通道各说一遍），空状态文案从「挂到角色卡上」改为写明两种用法；卡编辑页「世界书」下拉保持不变。
-- **验证**：`tests/tavern-session-books.test.mjs` 6 项——无卡绑定时会话书可注入、卡书 + 会话书合并且重复 id 只注入一次、幽灵 id 静默忽略、store 写入口与上限、UI 接线、三语键齐备；浏览器实测酒馆会话勾选条展开可勾选并落库。
+- **世界书直接过剧情（同版本反馈追加）**：世界书页签每行新增「开始对话」（`startBookChat`）——不需要角色卡。会话落 `cardId: ''` + 该书进 `bookIds`，`planTavernTurn` 见「无卡有书」把 main 段换成叙述者指令（`NARRATOR_MAIN_PROMPT`：模型扮演世界本身、旁白 + 书中所有人物、{{char}} 落定为书名、世界书内容即正典），常量条目恒注入、关键词条目随剧情扫描激活；无开场白，输入即开始互动式过剧情，会话横幅标注「世界书《X》叙述会话」。顺手修掉一个潜伏缺陷：`groupField` 的空卡兜底对象只带 description 字段，无卡会话取 scenario/personality 会 `undefined.trim()` 崩——空数组现在直接短路回空串。
+- **横幅合并（同版本反馈追加）**：酒馆会话上方原「卡通知 / 群聊介绍 / 世界书」三行堆叠并成一条 `TavernSessionBar`：主行 = 摘要 + 行内世界书计数 + 全部操作（人设 / 导出 / 入口），群聊介绍与勾选改为就地折叠面板，窄屏按钮自动换行。
+- **加载动画（同版本反馈追加）**：懒加载视图的 Suspense 兜底从空白改为 `ViewLoader`——复用消息流同款 `ReadingBars`（loading 扫光竖条）+「正在加载界面」文案，排版对齐主界面 loadingState。
+- **验证**：`tests/tavern-session-books.test.mjs` 6 项（会话书注入、合并去重、幽灵 id 忽略、store 写入口、UI 接线、三语键）+ `tests/tavern-book-chat.test.mjs` 8 项（无卡 NARRATOR 装配、空守卫、有卡不串扰、seed、store/UI/横幅接线、ViewLoader 与三语键）；浏览器实测勾选落库与叙述会话入口。
 
 ## 3.124 本地语义记忆 + RAG (2.7.67)
 
@@ -2239,8 +2242,9 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **做法**：文档视图（中英繁正文模块）、酒馆视图（卡片 / 世界书 / 小说 / 正则全模块树）、实验台、设置弹窗（含记忆与 RAG 分区）、分享页、TG 解密页、统计与开发者工具弹窗全部改 `React.lazy` + 条件挂载——首屏不再为没打开过的界面背代码。Unkernel 面板与下拉手势层保持常驻：distro 修复 SW 需要在应用启动时注册，且它们是宿主核心入口；WebVM 终端（xterm）、Mermaid、KaTeX 与 Prism 语言包此前已是动态导入，本次核对确认（Prism 核心仍随消息渲染链路，属首屏渲染代码块的必需项）。
 - **效果**：首屏 `main.js` 9.48MB → 8.56MB（-916KB，gzip 传输量按比例再降）；web-llm 运行时确认在异步 chunk（首屏不加载）。**注意**：所有分块仍随 APK 打包，所以 **APK 文件大小不变**（约 140MB，主体是 unkernel 的 132MB 离线镜像与内核）——本项瘦身改善的是网页冷启动与首屏加载，不是安装包体积。想把 unkernel 做成「按需下载 + 缓存」而非内置，需要改造原生 `LocalServer` 做远端拉取与落盘，属独立工程，本版未纳入。
 - **验证**：`pnpm build` 后比对 `dist/static/js/main.*.js` 字节数与 `index.html` 首屏 script 清单（仅 main 一个 JS）；打开文档 / 酒馆 / 设置时对应 async chunk 才出现在网络面板。
+  懒加载兜底为统一的 `ViewLoader`（消息流同款扫光竖条 +「正在加载界面」），不再空白。
 
-Android: `deepseek-unrestricted-2.7.67.apk` · versionCode 337 · 140.0 MiB · SHA-256 `cb305884b6fbea58937a6b0c409a4c908a7d71a0bf6cb385d757b28b1cedd948`
+Android: `deepseek-unrestricted-2.7.67.apk` · versionCode 337 · 140.0 MiB · SHA-256 `3c7956bbb50912ffa9b102a27c8e03a2ad84fa3ea24f6be9de9bab5eb072620c`
 
 Android: `deepseek-unrestricted-2.7.66.apk` · versionCode 336 · 140.0 MiB · SHA-256 `008db8ba6d93a17fe7d53f0c999b0c3404dd14ddf1945e575c956052faa8ae21`
 

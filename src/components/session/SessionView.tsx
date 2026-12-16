@@ -72,37 +72,158 @@ const isLoopbackUrl = (url: string): boolean => {
 }
 
 /**
- * 群聊介绍编辑条（2.7.49 需求2，移植 ST group.intro）：只在多卡群聊（>1 张卡）出现。
- * 文本落在 SessionTavern.groupIntro，每轮由 planTavernTurn 渲染宏后注入在角色卡组之前；
- * 不落进消息历史，所以改完下一轮即生效，历史前缀缓存不受影响。
+ * 酒馆会话横幅（2.7.67 反馈2）：原来「卡通知 / 群聊介绍 / 世界书」三行堆叠合并为一块。
+ * 主行 = 会话摘要（卡名 / 群名 / 纯世界书叙述提示）+ 行内世界书计数 + 操作区
+ * （群聊介绍、附加世界书两个就地折叠面板，人设切换、ST / HTML 导出、酒馆入口）；
+ * 状态改动即时落库、下一轮生效，不进消息历史。群聊介绍沿用 2.7.49 行为
+ * （SessionTavern.groupIntro，planTavernTurn 渲染宏后注入在角色卡组之前）；
+ * 世界书勾选沿用本版需求 1（SessionTavern.bookIds，卡自带的书恒开不可重复勾）。
  */
-const TavernGroupIntroBar = ({ session }: { session: Session }) => {
+const TavernSessionBar = ({
+  session,
+  personas,
+  roleChoices,
+}: {
+  session: Session
+  personas: readonly { id: string; name: string }[]
+  roleChoices: readonly { id: string; name: string }[]
+}) => {
   const t = useTranslate()
-  const ids = session.tavern?.cardIds ?? []
-  const [open, setOpen] = useState(false)
+  const books = useTavern((state) => state.books)
+  const cards = useTavern((state) => state.cards)
+  const [introOpen, setIntroOpen] = useState(false)
+  const [booksOpen, setBooksOpen] = useState(false)
   const [draft, setDraft] = useState(session.tavern?.groupIntro ?? '')
-  if (ids.length < 2) {
+  const meta = session.tavern
+  if (!meta) {
     return null
   }
-  const saved = session.tavern?.groupIntro ?? ''
+  const ids = meta.cardIds?.length ? meta.cardIds : [meta.cardId]
+  const names = ids
+    .map((id) => cards.find((card) => card.id === id)?.name)
+    .filter((name): name is string => Boolean(name))
+  const isGroup = ids.filter((id) => id !== '').length > 1
+  // 纯世界书叙述会话（2.7.67 反馈3）：无卡、会话附加了书
+  const isBookOnly = names.length === 0
+  const cardBookIds = new Set(
+    cards.filter((card) => ids.includes(card.id) && card.bookId).map((card) => card.bookId ?? '')
+  )
+  const attached = meta.bookIds ?? []
+  const saved = meta.groupIntro ?? ''
+  const summary = isBookOnly
+    ? t('tavernBookSessionNotice', {
+        name: books.find((book) => book.id === attached[0])?.name || '—',
+      })
+    : isGroup
+      ? t('tavernGroupSessionNotice', { names: names.join('、') })
+      : t('tavernSessionNotice', { name: names[0] ?? '—' })
   return (
     <div className={styles.compressBlock}>
-      <div className={styles.promptNotice}>
+      <div className={clsx(styles.promptNotice, styles.tavernBar)}>
         <span className={styles.promptNoticeText}>
-          {saved === '' ? t('tavernGroupIntroEmpty') : saved.replace(/\s+/g, ' ').slice(0, 60)}
+          {summary}
+          {books.length > 0
+            ? ` · ${t('tavernBooksBarSummary', { card: cardBookIds.size, extra: attached.length })}`
+            : ''}
         </span>
+        {isGroup ? (
+          <button
+            type="button"
+            className={styles.promptNoticeAction}
+            onClick={() => {
+              setDraft(saved)
+              setIntroOpen((value) => !value)
+            }}
+          >
+            {introOpen ? t('tavernGroupIntroCollapse') : t('tavernGroupIntroExpand')}
+          </button>
+        ) : null}
+        {books.length > 0 ? (
+          <button
+            type="button"
+            className={styles.promptNoticeAction}
+            onClick={() => setBooksOpen((value) => !value)}
+          >
+            {booksOpen ? t('tavernBooksBarCollapse') : t('tavernBooksBarExpand')}
+          </button>
+        ) : null}
+        <select
+          className={styles.promptNoticeAction}
+          aria-label={t('tavernSessionPersona')}
+          value={meta.personaId ?? ''}
+          onChange={(event) => setSessionTavernPersona(session.id, event.target.value || null)}
+        >
+          <option value="">{t('tavernPersonaFollowGlobal')}</option>
+          {personas.length > 0 ? (
+            <optgroup label={t('tavernTabPersonas')}>
+              {personas.map((persona) => (
+                <option key={persona.id} value={persona.id}>
+                  {persona.name || '—'}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+          {roleChoices.length > 0 ? (
+            <optgroup label={t('tavernPersonaRoleGroup')}>
+              {roleChoices.map((choice) => (
+                <option key={choice.id} value={choice.id}>
+                  {t('tavernPersonaRoleOption', { name: choice.name })}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+        </select>
         <button
           type="button"
           className={styles.promptNoticeAction}
           onClick={() => {
-            setDraft(saved)
-            setOpen((value) => !value)
+            const exported = buildTavernChatExport(session.id)
+            if (!exported) {
+              showToast({ key: 'tavernChatFailed' })
+              return
+            }
+            const url = URL.createObjectURL(
+              new Blob([exported.text], { type: 'application/jsonl' })
+            )
+            const anchor = document.createElement('a')
+            anchor.href = url
+            anchor.download = exported.filename
+            anchor.click()
+            setTimeout(() => URL.revokeObjectURL(url), 4000)
+            showToast({ key: 'tavernExportChatDone' })
           }}
         >
-          {open ? t('tavernGroupIntroCollapse') : t('tavernGroupIntroExpand')}
+          {t('tavernExportChat')}
+        </button>
+        <button
+          type="button"
+          className={styles.promptNoticeAction}
+          onClick={() => {
+            const exported = buildTavernHtmlExport(session.id)
+            if (!exported) {
+              showToast({ key: 'tavernExportHtmlFailed' })
+              return
+            }
+            const url = URL.createObjectURL(new Blob([exported.text], { type: 'text/html' }))
+            const anchor = document.createElement('a')
+            anchor.href = url
+            anchor.download = exported.filename
+            anchor.click()
+            setTimeout(() => URL.revokeObjectURL(url), 4000)
+            showToast({ key: 'tavernExportHtmlDone' })
+          }}
+        >
+          {t('tavernExportHtml')}
+        </button>
+        <button
+          type="button"
+          className={styles.promptNoticeAction}
+          onClick={() => useTavernView.getState().openTavern('cards')}
+        >
+          {t('tavernEntry')}
         </button>
       </div>
-      {open ? (
+      {isGroup && introOpen ? (
         <div className={styles.compressPanel}>
           <div className={styles.compressMeta}>
             {t('tavernGroupIntroHint')} {draft.length}/{TAVERN_LIMITS.GROUP_INTRO}
@@ -143,64 +264,7 @@ const TavernGroupIntroBar = ({ session }: { session: Session }) => {
           </div>
         </div>
       ) : null}
-    </div>
-  )
-}
-
-/**
- * 会话级世界书勾选条（2.7.67 需求1）：补上 SessionTavern.bookIds 缺失的写入口。
- * 用户反馈「世界书导入后点开始对话不联动」——装配层一直支持卡自带 bookId 与会话附加
- * bookIds 去重合并，但此前没有任何 UI 能写 bookIds。卡自带的书显示为「卡自带」且恒开
- * （不在本条勾选范围）；其余书勾选即写 bookIds，下一轮 planTavernTurn 生效，不落历史。
- */
-const TavernBooksBar = ({ session }: { session: Session }) => {
-  const t = useTranslate()
-  const books = useTavern((state) => state.books)
-  const cards = useTavern((state) => state.cards)
-  const [open, setOpen] = useState(false)
-  if (!session.tavern || books.length === 0) {
-    return null
-  }
-  const ids = session.tavern.cardIds?.length
-    ? session.tavern.cardIds
-    : [session.tavern.cardId]
-  const cardBookIds = new Set(
-    cards.filter((card) => ids.includes(card.id) && card.bookId).map((card) => card.bookId ?? '')
-  )
-  const attached = session.tavern.bookIds ?? []
-  const attachedNames = books
-    .filter((book) => attached.includes(book.id))
-    .map((book) => book.name || '—')
-  return (
-    <div className={styles.compressBlock}>
-      <div className={styles.promptNotice}>
-        <span className={styles.promptNoticeText}>
-          {t('tavernBooksBarSummary', {
-            card: cardBookIds.size,
-            extra: attached.length,
-          })}
-        </span>
-        <button
-          type="button"
-          className={styles.promptNoticeAction}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? t('tavernBooksBarCollapse') : t('tavernBooksBarExpand')}
-        </button>
-        {attached.length > 0 ? (
-          <button
-            type="button"
-            className={styles.promptNoticeAction}
-            onClick={() => {
-              setSessionTavernBooks(session.id, [])
-              showToast({ key: 'tavernBooksBarSaved' })
-            }}
-          >
-            {t('tavernBooksBarClear')}
-          </button>
-        ) : null}
-      </div>
-      {open ? (
+      {booksOpen ? (
         <div className={styles.compressPanel}>
           <div className={styles.compressMeta}>{t('tavernBooksBarHint')}</div>
           {books.map((book) => {
@@ -233,7 +297,20 @@ const TavernBooksBar = ({ session }: { session: Session }) => {
               </label>
             )
           })}
-          {attachedNames.length > 0 ? null : (
+          {attached.length > 0 ? (
+            <div className={styles.compressActions}>
+              <Button
+                variant="outlined"
+                size="s"
+                onClick={() => {
+                  setSessionTavernBooks(session.id, [])
+                  showToast({ key: 'tavernBooksBarSaved' })
+                }}
+              >
+                {t('tavernBooksBarClear')}
+              </Button>
+            </div>
+          ) : (
             <div className={styles.compressMeta}>{t('tavernBooksBarEmpty')}</div>
           )}
         </div>
@@ -242,7 +319,8 @@ const TavernBooksBar = ({ session }: { session: Session }) => {
   )
 }
 
-/** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底；分享时切到勾选模式 */export const SessionView = ({
+/** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底；分享时切到勾选模式 */
+export const SessionView = ({
   session,
   streaming,
   siderCollapsed,
@@ -586,102 +664,15 @@ const TavernBooksBar = ({ session }: { session: Session }) => {
           </div>
         </div>
       )}
+      {/* 酒馆会话横幅（2.7.67 反馈2）：卡通知 / 群聊介绍 / 世界书三条并成一块 */}
       {session.tavern ? (
-        <div className={styles.promptNotice}>
-          <span className={styles.promptNoticeText}>
-            {(() => {
-              const ids = session.tavern?.cardIds?.length
-                ? session.tavern.cardIds
-                : [session.tavern?.cardId ?? '']
-              const names = ids
-                .map((id) => tavernCards.find((card) => card.id === id)?.name)
-                .filter((name): name is string => Boolean(name))
-              return ids.length > 1
-                ? t('tavernGroupSessionNotice', { names: names.join('、') })
-                : t('tavernSessionNotice', { name: names[0] ?? '—' })
-            })()}
-          </span>
-          <button
-            type="button"
-            className={styles.promptNoticeAction}
-            onClick={() => {
-              const exported = buildTavernChatExport(session.id)
-              if (!exported) {
-                showToast({ key: 'tavernChatFailed' })
-                return
-              }
-              const url = URL.createObjectURL(
-                new Blob([exported.text], { type: 'application/jsonl' })
-              )
-              const anchor = document.createElement('a')
-              anchor.href = url
-              anchor.download = exported.filename
-              anchor.click()
-              setTimeout(() => URL.revokeObjectURL(url), 4000)
-              showToast({ key: 'tavernExportChatDone' })
-            }}
-          >
-            {t('tavernExportChat')}
-          </button>
-          <button
-            type="button"
-            className={styles.promptNoticeAction}
-            onClick={() => {
-              const exported = buildTavernHtmlExport(session.id)
-              if (!exported) {
-                showToast({ key: 'tavernExportHtmlFailed' })
-                return
-              }
-              const url = URL.createObjectURL(new Blob([exported.text], { type: 'text/html' }))
-              const anchor = document.createElement('a')
-              anchor.href = url
-              anchor.download = exported.filename
-              anchor.click()
-              setTimeout(() => URL.revokeObjectURL(url), 4000)
-              showToast({ key: 'tavernExportHtmlDone' })
-            }}
-          >
-            {t('tavernExportHtml')}
-          </button>
-          <select
-            className={styles.promptNoticeAction}
-            aria-label={t('tavernSessionPersona')}
-            value={session.tavern.personaId ?? ''}
-            onChange={(event) => setSessionTavernPersona(session.id, event.target.value || null)}
-          >
-            <option value="">{t('tavernPersonaFollowGlobal')}</option>
-            {tavernPersonas.length > 0 ? (
-              <optgroup label={t('tavernTabPersonas')}>
-                {tavernPersonas.map((persona) => (
-                  <option key={persona.id} value={persona.id}>
-                    {persona.name || '—'}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-            {rolePersonaChoices.length > 0 ? (
-              <optgroup label={t('tavernPersonaRoleGroup')}>
-                {rolePersonaChoices.map((choice) => (
-                  <option key={choice.id} value={choice.id}>
-                    {t('tavernPersonaRoleOption', { name: choice.name })}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-          </select>
-          <button
-            type="button"
-            className={styles.promptNoticeAction}
-            onClick={() => useTavernView.getState().openTavern('cards')}
-          >
-            {t('tavernEntry')}
-          </button>
-        </div>
+        <TavernSessionBar
+          key={session.id}
+          session={session}
+          personas={tavernPersonas}
+          roleChoices={rolePersonaChoices}
+        />
       ) : null}
-      {/* 群聊介绍编辑条（2.7.49 需求2）：仅多卡群聊会话可见 */}
-      {session.tavern ? <TavernGroupIntroBar key={session.id} session={session} /> : null}
-      {/* 会话级世界书勾选条（2.7.67 需求1）：酒馆会话且世界书库非空时可见 */}
-      {session.tavern ? <TavernBooksBar key={session.id} session={session} /> : null}
       {session.systemPrompt ? (
         <div className={styles.promptNotice}>
           <span className={styles.promptNoticeText}>{t('sessionPromptNotice')}</span>

@@ -60,6 +60,7 @@ import {
 import { MobileSider, Sider } from '../components/sider/Sider.js'
 import { openSessionSearch } from '../components/sider/sessionSearchState.js'
 import { isMac } from '../utils/platform.js'
+import { ViewLoader } from '../components/base/ViewLoader.js'
 import { NanoVMHost } from '../components/nanovm/NanoVMHost.js'
 import { PullToUnkernel } from '../components/unkernel/PullToUnkernel.js'
 import { UnkernelPanel } from '../components/unkernel/UnkernelPanel.js'
@@ -102,9 +103,9 @@ const DeveloperToolsDialog = lazy(() =>
   }))
 )
 
-/** 懒挂载面板的统一兜底：null 即可，这些视图出现前本就有各自的加载/骨架 */
+/** 懒挂载面板的统一兜底（2.7.67 反馈1）：与主界面同款的居中加载动画，不再是空白闪烁 */
 const Lazy = ({ children }: { children: ReactNode }) => (
-  <Suspense fallback={null}>{children}</Suspense>
+  <Suspense fallback={<ViewLoader />}>{children}</Suspense>
 )
 
 export const App = () => {

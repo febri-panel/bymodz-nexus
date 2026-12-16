@@ -19,6 +19,7 @@ import {
   bindRolePersona,
   bindTavernSettings,
   planTavernTurn,
+  startBookChatSeed,
   startTavernChatSeed,
 } from './tavernTurn.js'
 import {
@@ -1279,6 +1280,52 @@ export const startTavernChat = (cardId: string, opts?: TavernChatOptions): strin
       ...(opts?.persona ? { persona: opts.persona } : {}),
       ...(opts?.personaId ? { personaId: opts.personaId } : {}),
       ...(opts?.greetingIndex ? { greetingIndex: opts.greetingIndex } : {}),
+      ...(opts?.authorNote ? { authorNote: opts.authorNote } : {}),
+      ...(opts?.templateId ? { templateId: opts.templateId } : {}),
+      ...(opts?.quickReplies?.length ? { quickReplies: opts.quickReplies } : {}),
+    },
+  }
+  touchSession(session.id)
+  set((state) => ({
+    sessions: [toSessionSummary(session), ...state.sessions],
+    sessionCache: { ...state.sessionCache, [session.id]: session },
+    activeId: session.id,
+  }))
+  persist(session.id)
+  trimSessionCache()
+  return session.id
+}
+
+/**
+ * 从世界书直接开聊（2.7.67 反馈3）：不选角色卡，{{char}} 即世界本身，
+ * 模型以叙述者身份带着玩家互动过剧情。会话 tavern 挂空 cardId + 这本书
+ * （planTavernTurn 见「无卡有书」自动切 NARRATOR 主段）；无开场白，
+ * 标题锁书名。可再附加其它书（opts.bookIds）叠加设定。
+ */
+export const startBookChat = (bookId: string, opts?: TavernChatOptions): string | null => {
+  if (get().importingHistory || !get().ready) {
+    return null
+  }
+  const seed = startBookChatSeed(bookId)
+  if (!seed) {
+    return null
+  }
+  const now = Date.now()
+  const extraBooks = (opts?.bookIds ?? []).filter((id) => id !== '' && id !== seed.bookId)
+  const session: Session = {
+    id: createId(),
+    title: seed.bookName,
+    titleSource: 'user',
+    createdAt: now,
+    updatedAt: now,
+    messages: [],
+    tavern: {
+      cardId: '',
+      bookIds: [seed.bookId, ...extraBooks],
+      ...(opts?.presetId ? { presetId: opts.presetId } : {}),
+      ...(opts?.userName ? { userName: opts.userName } : {}),
+      ...(opts?.persona ? { persona: opts.persona } : {}),
+      ...(opts?.personaId ? { personaId: opts.personaId } : {}),
       ...(opts?.authorNote ? { authorNote: opts.authorNote } : {}),
       ...(opts?.templateId ? { templateId: opts.templateId } : {}),
       ...(opts?.quickReplies?.length ? { quickReplies: opts.quickReplies } : {}),

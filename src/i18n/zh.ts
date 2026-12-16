@@ -241,6 +241,7 @@ export const zh = {
   newChat: '开启新对话',
   untitledChat: '新对话',
   sessionLoading: '正在加载对话...',
+  viewLoading: '正在加载界面…',
   sessionListLoadFailed: '对话列表加载失败，请重试',
   sessionLoadFailed: '对话加载失败，请重试',
   sessionSaveFailed: '对话或附件尚未保存到本机，关闭页面可能丢失，请重试',
@@ -3196,6 +3197,8 @@ export const zh = {
     '本地语义记忆 + RAG：模型现在能主动检索「我的工作区」和「之前的对话」，全程在本机完成，不上传任何内容。新增 semantic_search 工具（浏览器 Agent 工具之一）：按语义在虚拟工作区的文本文件与历史聊天的消息里找相关内容，scope 可选工作区 / 聊天 / 全部。嵌入走两级后端：浏览器有 WebGPU 时按需下载 snowflake-arctic-embed-s 模型（约百 MB 权重，之后走本地缓存；独立 Worker 加载，不会挤掉聊天模型的显存），没有 WebGPU（Android WebView、旧 Safari）自动回落确定性哈希向量（CJK 双字特征 + FNV 签名投影，零下载）。索引按文档分块（400 字符目标块 + 整行重叠），向量 int8 量化存 IndexedDB，构建用「文档签名」做增量——只有新增或改动的文件 / 会话才重新嵌入，上限 8000 块超出淘汰最旧。入口在设置 → 记忆 → 「本地语义检索（RAG）」：三个开关（工具总开关 / WebGPU 模型 / 索引历史聊天）、默认返回条数、立即构建与清空索引、语义 / 哈希块数与上次构建时间一目了然。',
   changelogV2767Split:
     '首屏包体瘦身：文档（中英繁全部正文）、酒馆（卡片 / 世界书 / 小说模式等约 1.7 万行）、实验台、设置弹窗（含记忆与 RAG 分区）、分享页、TG 解密页全部改成按需加载——只有第一次打开对应界面时才拉取各自的 JS 分块，首屏 main.js 从 9.48MB 降到 8.56MB（gzip 后传输量按比例再小一截）。Unkernel 面板与下拉手势层保持常驻（Service Worker 注册时序需要），WebVM 终端、Mermaid、KaTeX 与代码高亮语言包原本就是懒加载，这次一并核对确认。要说清楚的是：分块全部随 APK 打包，APK 文件大小不变（约 140MB，大头是 unkernel 的离线镜像与内核 132MB）——瘦身改善的是首屏加载与网页冷启动，不是安装包体积。',
+  changelogV2767Ux:
+    '按反馈修的三处：① 懒加载界面（文档 / 酒馆 / 实验台 / 设置弹窗 / 分享 / 解密等）统一加了加载动画——与消息流同款的居中扫光竖条 +「正在加载界面」，不再空白闪烁；② 酒馆会话上方原来堆叠的三行横幅（卡通知 / 群聊介绍 / 世界书）合并成一条：主行是会话摘要 + 世界书计数 + 全部操作，群聊介绍与附加世界书改为就地展开的折叠面板，窄屏按钮自动换行；③ 世界书可以直接开聊——世界书页签每行新增「开始对话」，不需要角色卡：模型扮演那本书的世界（{{char}} 落定为书名，叙述者指令接管主段，常量条目恒注入、关键词条目随剧情扫描激活），输入即开始互动式过剧情，会话横幅会标注这是叙述会话。',
   changelogV2766Title: 'v2.7.66 · 2026-12',
   changelogV2766Unkernel:
     '内置的 unkernel 更新到上游最新版（pithings/unkernel，2026-12-14 的 main 分支）：Linux 内核升到 7.3.8+，Alpine / Debian 镜像、UP 与 SMP 内核、GL 渲染器（virgl）和 Vulkan 转换器（kwvk-naga）都来自上游 2026-12-11 的最新发行版 v0.3.0，启动到 Debian 13 shell 约 1.3 秒。上游这两个多月的更新一并带入：x86_64 与 i386 程序通过 box64 在 Debian 镜像里运行、X 应用以窗口形式显示在页面上（Xwayland + xwayland-satellite）、终端历史搜索与静默回放、SWAP（zram / zswap）、JIT 的 SoftTLB 合并与块表改进、磁盘碎片读写批量处理等；AI 文件夹新增 opencode，工具文件夹新增 Hex（本地语音听写），游戏文件夹新增 Steam（仅 Valve 的 ARM64 客户端）。本项目对 unkernel 的改动全部保留：界面汉化、AI 文件夹里的 DSH go（DeepSeek Harness 的轻量 Go 版）、/unkernel/ 路径前缀，以及只注销页面自身 Service Worker、不碰宿主应用跨源隔离 Worker 的保护；镜像与内核仍然随应用离线内置，不依赖外网。本次一并修掉两个问题：DSH go 启动时二进制下载报「不是有效的 URL」导致无法运行（升级时漏移植了相对地址解析，现已补回并实测从启动器点击到 REPL 就绪全通）；终端窗口最大化后字体发虚（上游新默认的 WebGL 终端渲染器在窗口变大或高缩放屏上会把文字重采样，改回 DOM 渲染器，任意尺寸与缩放下都清晰）。汉化也加深了一层：桌面启动器、任务栏、系统托盘的全部面板（CPU / 内存 / 磁盘 / 网络 / 端口 / 串口 / 声音 / 显示 / 蓝牙 / 传输）、设置窗口各分区、Tailscale、终端内查找栏与性能诊断页现在都是中文。',
@@ -3391,6 +3394,7 @@ export const zh = {
   tavernBooksBarSaved: '会话世界书已更新',
   tavernBooksFromCard: '卡自带',
   tavernBooksBarEmpty: '尚未附加世界书——当前只使用卡片自带的世界书',
+  tavernBookSessionNotice: '世界书《{name}》叙述会话——{{char}} 是世界的叙述者，直接输入就能互动过剧情',
   tavernCardNameRequired: '请先填写角色名',
   tavernCardSaved: '角色卡已保存',
   tavernCardDeleted: '角色卡已删除',

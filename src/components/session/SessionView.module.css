@@ -65,6 +65,12 @@
   text-overflow: ellipsis;
 }
 
+/* 酒馆合并横幅（2.7.67 反馈2）：窄屏允许按钮换行，摘要仍单行截断 */
+.tavernBar {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
 .promptNoticeAction {
   flex-shrink: 0;
   padding: 0;
