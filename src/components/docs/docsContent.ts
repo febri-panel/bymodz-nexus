@@ -81,7 +81,7 @@ const zh: DocsDoc = {
             ],
             ['思维链', '自定义思考步骤、示例、注入预览；关闭深度思考时也会提示'],
             ['搜索投毒', '时间与知识截止、接管搜索、关键字 / 正则替换、黑名单、强制结果、白名单'],
-            ['记忆', '长期记忆、自动提炼、记忆更新提示、网状记忆库、导入导出、关系图、搜索调试'],
+            ['记忆', '长期记忆、自动提炼、记忆更新提示、网状记忆库、本地语义检索（RAG）、导入导出、关系图、搜索调试'],
             ['附件', '附件限制、大小与数量、扩展名白名单、大文本附件、附件投毒'],
             [
               '浏览器工具',
@@ -150,6 +150,7 @@ const zh: DocsDoc = {
             '「开始对话」把卡变成酒馆会话：开场白（含备用开场白）自动落定，系统提示每轮按卡 + 世界书组装，标题锁定角色名。',
             '「添加为聊天角色」把卡压成普通聊天角色，并入既有的角色 / 群聊 / 圆桌与提供商绑定链路。',
             '世界书：关键词 / 正则 / 整词 / 选择性激活、常量、优先级与注入预算、递归激活；支持 ST 世界书 JSON 导入导出，卡内嵌书自动拆分挂载。',
+            '世界书 × 角色卡联动（2.7.67）：除了卡编辑页把书绑到卡上（开始对话自动加载），酒馆会话的消息区上方还有「附加世界书」勾选条——勾选只对当前会话生效，卡自带的书标着「卡自带」恒开；下一轮即生效，不进历史。',
             '宏：{{char}} {{user}} {{persona}} {{random::a::b}} {{roll::2d6+1}} 等，嵌套内层先算，未知宏原样保留。',
             '作者注与世界书「按深度插入」以 system 消息插入历史倒数第 N 条之前（自定义 Chat Completions 提供商）；官方与其他协议自动拼到本轮提问尾部，效果等价且不影响前缀缓存。',
             '采样预设（温度 / top_p / 频率 / 存在惩罚）按会话覆盖全局设置；-1 / 0 表示跟随全局。',
@@ -740,6 +741,25 @@ const zh: DocsDoc = {
         },
         {
           type: 'p',
+          text: '本地语义检索（RAG，2.7.67）：模型多一个 semantic_search 工具，能按语义检索「我的工作区」与「之前的对话」——不是关键词匹配。嵌入优先用 WebGPU 跑 snowflake-arctic-embed-s 本地模型（首次按需下载权重，独立 Worker 加载，不挤占聊天模型的显存）；没有 WebGPU（安卓 APK、旧浏览器）自动回落确定性哈希向量，零下载、依然全程本机。索引把工作区文本文件与历史会话（每会话最近 160 轮）切成 ~400 字符块，int8 量化存 IndexedDB，按「文档签名」增量重建，上限 8000 块。',
+        },
+        {
+          type: 'table',
+          head: ['设置（记忆页底部）', '用途'],
+          rows: [
+            ['语义检索工具', '总开关；关闭后模型完全看不到 semantic_search'],
+            ['WebGPU 本地模型嵌入', '有 WebGPU 时用真语义向量；关闭或不可用走哈希端'],
+            ['索引历史聊天', '关掉后只索引工作区文件'],
+            ['默认返回条数', 'semantic_search 未指定 top_k 时的条数，默认 5'],
+            ['立即构建索引 / 清空索引', '手动全量重建或清空；检索时签名过期会自动增量'],
+          ],
+        },
+        {
+          type: 'note',
+          text: 'RAG 的权重下载、嵌入、检索、存储全部发生在本机：没有任何文本或向量发往远端。安卓 APK 没有 WebGPU，索引走哈希后端；语义质量上 WebGPU 端明显更好，哈希端胜在零依赖。',
+        },
+        {
+          type: 'p',
           text: '「搜索调试」用同一套算法跑一次检索，并给出每个候选的明细：关键词、标签、向量、关联、总分与是否命中；上面一行显示节点数、关联数、查询词数与最高分，开关打开时还会显示「标签扩展 N」。查询词按 Unicode 分词，中文按单字 + 二元词，俄语等非拉丁文字按整词保留。',
         },
         {
@@ -1013,7 +1033,7 @@ const zh: DocsDoc = {
             ],
             [
               '安卓 APK',
-              '没有 WebGPU 与跨源隔离：本地 WebLLM、WebVM 不可用，Unkernel 单 CPU；其余聊天、附件、记忆、NanoVM 与文档都可用',
+              '没有 WebGPU 与跨源隔离：本地 WebLLM、WebVM 不可用，Unkernel 单 CPU；其余聊天、附件、记忆（语义检索走哈希后端）、NanoVM 与文档都可用',
             ],
             ['离线静态包', '与网页版一致，但联网搜索、文件上传等仍需网络'],
           ],
@@ -1067,6 +1087,10 @@ const zh: DocsDoc = {
           type: 'table',
           head: ['问题', '原因与处理'],
           rows: [
+            [
+              '导入世界书后点角色卡「开始对话」，世界书没生效',
+              '世界书要显式挂进对话才参与装配：① 在角色卡编辑页的「世界书」下拉绑定这本书（此后该卡每次开始对话自动加载），或 ② 在酒馆会话上方的「附加世界书」勾选条里勾选（只对当前会话生效）。卡编辑页里配置的「卡内嵌书」导入时会自动拆分挂载，无需再绑。',
+            ],
             [
               '发附件报「user input too long, N tokens exceeds max 32768 tokens」',
               '请求带 DeepSeek 扩展字段时服务端把用户输入限制在 32768 token；本版本已在大输入轮次自动去掉这些字段并重试。若仍失败，检查是否超过 1M 上下文。',
@@ -1231,7 +1255,7 @@ const en: DocsDoc = {
             ],
             [
               'Memory',
-              'Saved memories, auto extraction, notice, graph memory, archive, graph view, search debug',
+              'Saved memories, auto extraction, notice, graph memory, local semantic search (RAG), archive, graph view, search debug',
             ],
             ['Attachments', 'Limits, size and count, extension whitelist, large text, poisoning'],
             [
@@ -1309,6 +1333,7 @@ const en: DocsDoc = {
             '“Start chat” turns a card into a tavern session: the greeting (or one of its alternates) is placed, the system prompt is rebuilt every turn from card plus world books, and the title locks to the character name.',
             '“Add as chat role” compresses the card into a regular chat role, flowing through the existing role / group / roundtable and provider-binding pipeline.',
             'World books: keyword / regex / whole-word / selective activation, constants, priority and injection budget, recursive activation; ST world-book JSON imports and exports, embedded card books split automatically.',
+            'World books × cards, wired up (2.7.67): besides binding a book on a card in the card editor (auto-loaded when a chat starts), every tavern chat has an “Attach world books” bar above the messages — ticks apply to that chat only, card-bound books show as “from card” and stay on; effective from the next turn, never written into history.',
             'Macros: {{char}} {{user}} {{persona}} {{random::a::b}} {{roll::2d6+1}} and friends, nesting evaluated inner-first, unknown macros kept verbatim.',
             'The author’s note and “insert at depth” world-book entries splice in as system messages before the Nth-from-last message (custom Chat Completions providers); the official endpoint and other protocols append them to the current question instead — equivalent effect, prefix-cache friendly.',
             'Sampling presets (temperature / top_p / frequency / presence penalties) override global settings per session; -1 / 0 means “follow globals”.',
@@ -1972,6 +1997,25 @@ const en: DocsDoc = {
         },
         {
           type: 'p',
+          text: 'Local semantic search (RAG, 2.7.67): the model gains a semantic_search tool that meaning-searches “my workspace” and “previous chats” — real retrieval, not keyword matching. Embeddings prefer snowflake-arctic-embed-s running on WebGPU (weights downloaded on first use, loaded in a dedicated worker so the chat model keeps its VRAM); without WebGPU (Android APK, older browsers) they fall back to a deterministic hash vector — zero downloads, still fully on-device. The index chunks workspace text files and past chats (last 160 rounds each) into ~400-char blocks, stores int8-quantized vectors in IndexedDB, rebuilds incrementally via a document signature and caps at 8000 chunks.',
+        },
+        {
+          type: 'table',
+          head: ['Setting (bottom of Memory)', 'Purpose'],
+          rows: [
+            ['Semantic search tool', 'Master switch; with it off the model never sees semantic_search'],
+            ['WebGPU local embedding model', 'Use true semantic vectors when available; off or unavailable means the hash backend'],
+            ['Index past chats', 'With it off only workspace files are indexed'],
+            ['Default result count', 'Hits returned when the tool does not pass top_k, 5 by default'],
+            ['Build index now / Clear index', 'Manual full rebuild or wipe; searches auto-rebuild incrementally when the signature is stale'],
+          ],
+        },
+        {
+          type: 'note',
+          text: 'RAG keeps everything local: weight download, embedding, indexing and search all happen on this device — no text or vector ever leaves it. The Android APK has no WebGPU, so its index runs on the hash backend; the WebGPU tier is clearly better semantically, the hash tier wins on zero dependencies.',
+        },
+        {
+          type: 'p',
           text: 'Search debug runs the same pipeline once and lists each candidate: keyword, tag, vector, edge, total and whether it passed. The line above shows node and edge counts, query tokens and the top score, plus "tag-expanded N" when the switch is on. Tokens are Unicode-aware: Chinese uses single characters and bigrams, Cyrillic and other scripts are kept as whole words.',
         },
         {
@@ -2265,7 +2309,7 @@ const en: DocsDoc = {
             ],
             [
               'Android APK',
-              'No WebGPU and no cross-origin isolation: WebLLM and WebVM do not work, Unkernel is single-CPU; chat, attachments, memory, NanoVM and docs all work',
+              'No WebGPU and no cross-origin isolation: WebLLM and WebVM do not work, Unkernel is single-CPU; chat, attachments, memory (semantic search runs on the hash backend), NanoVM and docs all work',
             ],
             [
               'Offline bundle',
@@ -2322,6 +2366,10 @@ const en: DocsDoc = {
           type: 'table',
           head: ['Problem', 'Cause and fix'],
           rows: [
+            [
+              'I imported a world book and started a chat from the card, but it does not combine',
+              'A world book must be attached to the chat to take part. Either bind it on the card via the “World book” dropdown in the card editor (auto-loaded every time you start a chat with that card), or tick it in the “Attach world books” bar above the tavern chat (this chat only). Books embedded in a card are split and mounted automatically on import, so they need no extra binding.',
+            ],
             [
               'Sending an attachment fails with "user input too long, N tokens exceeds max 32768 tokens"',
               'Requests carrying DeepSeek extension fields cap user input at 32768 tokens; this build drops those fields and retries for large inputs. If it still fails, check the 1M context limit.',

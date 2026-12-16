@@ -8,6 +8,7 @@ import {
   buildTavernHtmlExport,
   forkSession,
   setSessionSystemPrompt,
+  setSessionTavernBooks,
   setSessionTavernGroupIntro,
   setSessionTavernPersona,
 } from '../../services/chat/store.js'
@@ -146,8 +147,102 @@ const TavernGroupIntroBar = ({ session }: { session: Session }) => {
   )
 }
 
-/** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底；分享时切到勾选模式 */
-export const SessionView = ({
+/**
+ * 会话级世界书勾选条（2.7.67 需求1）：补上 SessionTavern.bookIds 缺失的写入口。
+ * 用户反馈「世界书导入后点开始对话不联动」——装配层一直支持卡自带 bookId 与会话附加
+ * bookIds 去重合并，但此前没有任何 UI 能写 bookIds。卡自带的书显示为「卡自带」且恒开
+ * （不在本条勾选范围）；其余书勾选即写 bookIds，下一轮 planTavernTurn 生效，不落历史。
+ */
+const TavernBooksBar = ({ session }: { session: Session }) => {
+  const t = useTranslate()
+  const books = useTavern((state) => state.books)
+  const cards = useTavern((state) => state.cards)
+  const [open, setOpen] = useState(false)
+  if (!session.tavern || books.length === 0) {
+    return null
+  }
+  const ids = session.tavern.cardIds?.length
+    ? session.tavern.cardIds
+    : [session.tavern.cardId]
+  const cardBookIds = new Set(
+    cards.filter((card) => ids.includes(card.id) && card.bookId).map((card) => card.bookId ?? '')
+  )
+  const attached = session.tavern.bookIds ?? []
+  const attachedNames = books
+    .filter((book) => attached.includes(book.id))
+    .map((book) => book.name || '—')
+  return (
+    <div className={styles.compressBlock}>
+      <div className={styles.promptNotice}>
+        <span className={styles.promptNoticeText}>
+          {t('tavernBooksBarSummary', {
+            card: cardBookIds.size,
+            extra: attached.length,
+          })}
+        </span>
+        <button
+          type="button"
+          className={styles.promptNoticeAction}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? t('tavernBooksBarCollapse') : t('tavernBooksBarExpand')}
+        </button>
+        {attached.length > 0 ? (
+          <button
+            type="button"
+            className={styles.promptNoticeAction}
+            onClick={() => {
+              setSessionTavernBooks(session.id, [])
+              showToast({ key: 'tavernBooksBarSaved' })
+            }}
+          >
+            {t('tavernBooksBarClear')}
+          </button>
+        ) : null}
+      </div>
+      {open ? (
+        <div className={styles.compressPanel}>
+          <div className={styles.compressMeta}>{t('tavernBooksBarHint')}</div>
+          {books.map((book) => {
+            const fromCard = cardBookIds.has(book.id)
+            const checked = fromCard || attached.includes(book.id)
+            return (
+              <label key={book.id} className={styles.promptNotice}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={fromCard}
+                  aria-label={book.name || '—'}
+                  onChange={(event) => {
+                    const next = event.target.checked
+                      ? [...attached, book.id]
+                      : attached.filter((id) => id !== book.id)
+                    if (setSessionTavernBooks(session.id, next)) {
+                      showToast({ key: 'tavernBooksBarSaved' })
+                    }
+                  }}
+                />
+                <span className={styles.promptNoticeText}>
+                  {book.name || '—'}
+                  {fromCard ? `（${t('tavernBooksFromCard')}）` : ''}
+                  <span className={styles.compressMeta}>
+                    {' '}
+                    {book.entries.filter((entry) => entry.enabled).length}/{book.entries.length}
+                  </span>
+                </span>
+              </label>
+            )
+          })}
+          {attachedNames.length > 0 ? null : (
+            <div className={styles.compressMeta}>{t('tavernBooksBarEmpty')}</div>
+          )}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底；分享时切到勾选模式 */export const SessionView = ({
   session,
   streaming,
   siderCollapsed,
@@ -585,6 +680,8 @@ export const SessionView = ({
       ) : null}
       {/* 群聊介绍编辑条（2.7.49 需求2）：仅多卡群聊会话可见 */}
       {session.tavern ? <TavernGroupIntroBar key={session.id} session={session} /> : null}
+      {/* 会话级世界书勾选条（2.7.67 需求1）：酒馆会话且世界书库非空时可见 */}
+      {session.tavern ? <TavernBooksBar key={session.id} session={session} /> : null}
       {session.systemPrompt ? (
         <div className={styles.promptNotice}>
           <span className={styles.promptNoticeText}>{t('sessionPromptNotice')}</span>

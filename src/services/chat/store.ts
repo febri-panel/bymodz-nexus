@@ -41,6 +41,7 @@ import { extractStatus, hasStatusBlock } from '../tavern/tavernStatus.js'
 import { buildTavernHtmlTranscript, transcriptFilename } from '../tavern/transcript.js'
 import type { TavernTranscriptTurn } from '../tavern/transcript.js'
 import { clampGroupIntro, useTavern } from '../tavern/tavernStore.js'
+import { TAVERN_LIMITS } from '../tavern/types.js'
 import type {
   AuthorNote,
   QuickReply,
@@ -1534,6 +1535,47 @@ export const setSessionTavernPersona = (sessionId: string, personaId: string | n
             ...state.tavern,
             persona: '',
             ...(personaId ? { personaId } : { personaId: undefined }),
+          },
+        }
+      : state
+  )
+  persist(sessionId)
+  return true
+}
+
+/**
+ * 设置酒馆会话附加的世界书（2.7.67 需求1）：回应「世界书导入后和角色卡不联动」。
+ * SessionTavern.bookIds 一直是装配层认可的附加通道（planTavernTurn 里与卡自带
+ * bookId 去重合并），但此前没有任何 UI 能写它。这里提供唯一的写入口：
+ * 去重、剔空、钳到 SESSION_BOOKS 上限；传空数组视为清除（字段整体移除，不落脏值）。
+ * 卡自带 bookId 不受影响——那是卡编辑页「世界书」下拉的职责，两条通道叠加生效。
+ */
+export const setSessionTavernBooks = (
+  sessionId: string,
+  bookIds: readonly string[]
+): boolean => {
+  const session = getSession(sessionId)
+  if (!session?.tavern) {
+    return false
+  }
+  const cleaned: string[] = []
+  for (const id of bookIds) {
+    if (typeof id !== 'string' || id === '' || cleaned.includes(id)) {
+      continue
+    }
+    cleaned.push(id)
+    if (cleaned.length >= TAVERN_LIMITS.SESSION_BOOKS) {
+      break
+    }
+  }
+  updateSession(sessionId, (state) =>
+    state.tavern
+      ? {
+          ...state,
+          updatedAt: Date.now(),
+          tavern: {
+            ...state.tavern,
+            ...(cleaned.length ? { bookIds: cleaned } : { bookIds: undefined }),
           },
         }
       : state

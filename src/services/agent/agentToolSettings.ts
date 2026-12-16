@@ -8,6 +8,7 @@ import {
   registerSshEnvTools,
   registerSessionTools,
   registerWorkspaceTools,
+  registerRagTools,
   type AgentTool,
 } from './tools.js'
 import { WORKSPACE_TOOLS } from './workspaceTools.js'
@@ -16,10 +17,12 @@ import { WEBVM_TOOLS } from './webvmTools.js'
 import { UNKERNEL_TOOLS } from './unkernelTools.js'
 import { SSH_ENV_TOOLS, sshEnvAvailable } from './sshEnvTools.js'
 import { SESSION_TOOLS, agentDirectoryAvailable, agentSessionsAvailable } from './sessionTools.js'
+import { RAG_TOOLS } from '../rag/tools.js'
 import { isWorkspaceEnabled } from '../workspace/store.js'
 import { nanoVMAgentAvailable } from '../nanovm/config.js'
 import { webVMAgentAvailable } from '../webvm/config.js'
 import { unkernelAgentAvailable } from '../unkernel/config.js'
+import { useSettings } from '../settings.js'
 import { modeAllowsGroup, type ToolGroup } from '../chat/mode.js'
 
 const WORKSPACE_IDS = new Set(WORKSPACE_TOOLS.map((tool) => tool.id))
@@ -28,12 +31,14 @@ const WEBVM_IDS = new Set(WEBVM_TOOLS.map((tool) => tool.id))
 const UNKERNEL_IDS = new Set(UNKERNEL_TOOLS.map((tool) => tool.id))
 const SSH_ENV_IDS = new Set(SSH_ENV_TOOLS.map((tool) => tool.id))
 const SESSION_IDS = new Set(SESSION_TOOLS.map((tool) => tool.id))
+const RAG_IDS = new Set(RAG_TOOLS.map((tool) => tool.id))
 registerWorkspaceTools(() => WORKSPACE_TOOLS)
 registerNanovmTools(() => NANOVM_TOOLS)
 registerWebvmTools(() => WEBVM_TOOLS)
 registerUnkernelTools(() => UNKERNEL_TOOLS)
 registerSshEnvTools(() => SSH_ENV_TOOLS)
 registerSessionTools(() => SESSION_TOOLS)
+registerRagTools(() => RAG_TOOLS)
 
 /**
  * 浏览器工具的开关状态。
@@ -133,6 +138,10 @@ export const isAgentToolEnabled = (id: string): boolean => {
     return false
   }
   if (SESSION_IDS.has(id) && id !== 'list_sessions' && !agentSessionsAvailable()) {
+    return false
+  }
+  // 本地语义检索（2.7.67）要求 RAG 总开关打开；后端选择与降级在 rag 模块内部处理
+  if (RAG_IDS.has(id) && !useSettings.getState().ragEnabled) {
     return false
   }
   return state.flags[id] !== false

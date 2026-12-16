@@ -38,11 +38,14 @@ export type VmImportResult = {
 }
 
 export class VmImportError extends Error {
+  /** 显式字段赋值而非参数属性：node strip-only 模式可直接加载本模块（chat/history/errors.ts 同款写法） */
+  readonly reason: 'too-large' | 'no-name' | 'workspace-missing' | 'workspace-empty'
   constructor(
-    readonly reason: 'too-large' | 'no-name' | 'workspace-missing' | 'workspace-empty',
+    reason: 'too-large' | 'no-name' | 'workspace-missing' | 'workspace-empty',
     message: string
   ) {
     super(message)
+    this.reason = reason
     this.name = 'VmImportError'
   }
 }

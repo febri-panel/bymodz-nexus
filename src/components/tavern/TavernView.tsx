@@ -1792,6 +1792,7 @@ export const TavernView = () => {
             >
               {t('tavernNewBook')}
             </Button>
+            <span className={styles.hint}>{t('tavernBooksUsageHint')}</span>
             <span className={styles.count}>{books.length}</span>
           </div>
           {books.length === 0 ? (

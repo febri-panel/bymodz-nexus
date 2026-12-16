@@ -936,6 +936,28 @@ export const zhTW: Record<keyof typeof zh, string> = {
   memoryBankNodes: '節點',
   memoryBankEdges: '關聯',
   memoryBankClear: '清空記憶庫',
+  ragSectionTitle: '本地語義檢索（RAG）',
+  ragEnabledLabel: '語義檢索工具',
+  ragEnabledDesc:
+    '模型可主動檢索本地工作區檔案與歷史聊天（semantic_search 工具）。索引、嵌入、檢索全程在本機完成，不上傳任何內容',
+  ragSemanticLabel: 'WebGPU 本地模型嵌入',
+  ragSemanticDesc:
+    '用 snowflake-arctic-embed-s 生成真語義向量（顯存約 240MB，首次使用按需下載權重，之後走本地快取）',
+  ragSemanticUnavailable: '目前瀏覽器沒有 WebGPU，將自動使用雜湊向量後端（詞法級匹配，零下載）',
+  ragIndexChatsLabel: '索引歷史聊天',
+  ragIndexChatsDesc: '把所有未歸檔會話的最近 160 輪納入向量索引；關閉後只索引工作區檔案',
+  ragTopKLabel: '預設回傳條數',
+  ragBuildButton: '立即建立索引',
+  ragBuilding: '建立中 {percent}%（{detail}）',
+  ragClearButton: '清空索引',
+  ragCleared: '本地語義索引已清空',
+  ragStatusChunks: '文字塊',
+  ragStatusWebgpu: '語義',
+  ragStatusHash: '雜湊',
+  ragStatusDocs: '文件',
+  ragNeverBuilt: '尚未建立',
+  ragLastBuild: '上次建立 {time}',
+  ragError: '最近一次建立出錯',
   memoryGraphTitle: '關係圖',
   memoryGraphHint: '點選節點檢視內容；最多繪製 80 個節點。',
   memoryGraphShowing: '顯示 {shown} / {total} 個節點',
@@ -3169,6 +3191,13 @@ export const zhTW: Record<keyof typeof zh, string> = {
   changelogV2761Title: 'v2.7.61 · 2026-12',
   changelogV2761Import:
     '設定 → 資料管理 → 匯入歷史對話（覆蓋匯入與追加合併）的確認框新增「匯入選項」：① 編輯過提問或重新生成過回答的對話，可選擇匯入全部分支（預設，匯入後可切換查看各版本）或只匯入目前顯示的分支；② 可只匯入最近更新的若干個對話，留空表示全部，未匯入的對話數會在結果中註明；③ 可限制單個對話最多保留的訊息數，留空表示不限制，超出時保留最近的訊息並從一條完整的提問開始。分支開關預設開啟（匯入全部分支），另外兩項預設留空；不改動時匯入結果與之前一致。',
+  changelogV2767Title: 'v2.7.67 · 2026-12',
+  changelogV2767TavernBooks:
+    '回應回饋「世界書匯入後和角色卡不連動」：世界書與角色卡現在有兩條明確且能在介面上操作的連動通道。① 卡自帶：角色卡編輯頁的「世界書」下拉把書綁到卡上，開始對話自動載入（這條先前就有，但入口藏得深）；② 會話附加：酒館會話的訊息區上方新增「附加世界書」勾選條，展開即見世界書庫的全部書目，勾選只對目前會話生效，卡自帶的書標示「卡自帶」恆開、不需重複勾。世界書頁籤頂部加了用法說明，空狀態文案同步改寫。組裝層（卡書 + 會話書去重合併注入）本來就在，這次是補上缺少的會話側寫入點與引導——開發者工具的酒館面板也能看到每輪實際生效的書。',
+  changelogV2767Rag:
+    '本地語義記憶 + RAG：模型現在能主動檢索「我的工作區」和「之前的對話」，全程在本機完成，不上傳任何內容。新增 semantic_search 工具（瀏覽器 Agent 工具之一）：依語義在虛擬工作區的文字檔與歷史會話的訊息裡找相關內容，scope 可選工作區 / 對話 / 全部。嵌入走兩級後端：瀏覽器有 WebGPU 時按需下載 snowflake-arctic-embed-s 模型（約百 MB 權重，之後走本地快取；獨立 Worker 載入，不會擠掉對話模型的顯存），沒有 WebGPU（Android WebView、舊 Safari）自動回落確定性雜湊向量（CJK 雙字特徵 + FNV 符號投影，零下載）。索引依文件分塊（400 字元目標塊 + 整行重疊），向量 int8 量化存 IndexedDB，建構用「文件簽名」做增量——只有新增或改動的檔案 / 會話才重新嵌入，上限 8000 塊超出淘汰最舊。入口在設定 → 記憶 →「本地語義檢索（RAG）」：三個開關（工具總開關 / WebGPU 模型 / 索引歷史對話）、預設回傳條數、立即建構與清空索引、語義 / 雜湊塊數與上次建構時間一目了然。',
+  changelogV2767Split:
+    '首屏套件瘦身：文件（中英繁全部正文）、酒館（卡片 / 世界書 / 小說模式等約 1.7 萬行）、實驗台、設定彈窗（含記憶與 RAG 分區）、分享頁、TG 解密頁全部改成按需載入——只有第一次開啟對應介面時才拉取各自的 JS 分塊，首屏 main.js 從 9.48MB 降到 8.56MB（gzip 後傳輸量按比例再小一截）。Unkernel 面板與下拉手勢層保持常駐（Service Worker 註冊時序需要），WebVM 終端、Mermaid、KaTeX 與程式碼高亮語言包原本就是延遲載入，這次一併核對確認。需說清楚的是：分塊全部隨 APK 打包，APK 檔案大小不變（約 140MB，大頭是 unkernel 的離線映像檔與核心 132MB）——瘦身改善的是首屏載入與網頁冷啟動，不是安裝包體積。',
   changelogV2766Title: 'v2.7.66 · 2026-12',
   changelogV2766Unkernel:
     '內建的 unkernel 更新到上游最新版（pithings/unkernel，2026-12-14 的 main 分支）：Linux 核心升到 7.3.8+，Alpine / Debian 映像檔、UP 與 SMP 核心、GL 渲染器（virgl）和 Vulkan 轉換器（kwvk-naga）都來自上游 2026-12-11 的最新發行版 v0.3.0，啟動到 Debian 13 shell 約 1.3 秒。上游這兩個多月的更新一併帶入：x86_64 與 i386 程式透過 box64 在 Debian 映像檔裡執行、X 應用以視窗形式顯示在頁面上（Xwayland + xwayland-satellite）、終端歷史搜尋與靜默回放、SWAP（zram / zswap）、JIT 的 SoftTLB 合併與區塊表改進、磁碟碎片讀寫批次處理等；AI 資料夾新增 opencode，工具資料夾新增 Hex（本地語音聽寫），遊戲資料夾新增 Steam（僅 Valve 的 ARM64 用戶端）。本專案對 unkernel 的改動全部保留：介面漢化、AI 資料夾裡的 DSH go（DeepSeek Harness 的輕量 Go 版）、/unkernel/ 路徑前綴，以及只註銷頁面自身 Service Worker、不碰宿主應用跨源隔離 Worker 的保護；映像檔與核心仍然隨應用離線內建，不依賴外網。本次一併修掉兩個問題：DSH go 啟動時二進位下載報「不是有效的 URL」導致無法執行（升級時漏移植了相對地址解析，現已補回並實測從啟動器點擊到 REPL 就緒全通）；終端視窗最大化後字型發虛（上游新預設的 WebGL 終端渲染器在視窗變大或高縮放螢幕上會把文字重採樣，改回 DOM 渲染器，任意尺寸與縮放下都清晰）。漢化也加深了一層：桌面啟動器、工作列、系統匣的全部面板（CPU / 記憶體 / 磁碟 / 網路 / 連接埠 / 序列埠 / 聲音 / 顯示 / 藍牙 / 傳輸）、設定視窗各分區、Tailscale、終端內尋找欄與效能診斷頁現在都是中文。',
@@ -3343,7 +3372,8 @@ export const zhTW: Record<keyof typeof zh, string> = {
   tavernImportChat: '匯入 ST 聊天',
   tavernNewCard: '新建角色卡',
   tavernNoCards: '還沒有角色卡。匯入 PNG（chara V2/V3）或 JSON 角色卡即可開始。',
-  tavernNoBooks: '還沒有世界書。可匯入 SillyTavern 世界書 JSON，或新建後掛到角色卡上。',
+  tavernNoBooks:
+    '還沒有世界書。匯入 SillyTavern 世界書 JSON 或新建後，兩種用法：在角色卡編輯裡綁定「世界書」（開聊自動載入），或在對話上方的「附加世界書」勾選（只對目前會話生效）。',
   tavernNoPresets: '還沒有采樣預設。',
   tavernImported: '已匯入 {count} 張角色卡',
   tavernImportFailed: '無法解析檔案「{name}」',
@@ -3352,6 +3382,17 @@ export const zhTW: Record<keyof typeof zh, string> = {
   tavernPresetLimit: '預設數量已達上限',
   tavernBookEntryLimit: '世界書條目數量已達上限',
   tavernBookImported: '世界書已匯入（{count} 條）',
+  tavernBooksUsageHint:
+    '用法：在角色卡編輯裡綁定「世界書」，開聊自動載入；或在對話上方「附加世界書」勾選，只對目前會話生效',
+  tavernBooksBarSummary: '世界書：卡自帶 {card} 本 · 會話附加 {extra} 本',
+  tavernBooksBarExpand: '附加世界書',
+  tavernBooksBarCollapse: '收起',
+  tavernBooksBarClear: '全部取消',
+  tavernBooksBarHint:
+    '勾選後與卡自帶世界書一起參與關鍵詞掃描注入，下一輪即生效；卡綁定的書恆生效，無需在這裡重複勾選',
+  tavernBooksBarSaved: '會話世界書已更新',
+  tavernBooksFromCard: '卡自帶',
+  tavernBooksBarEmpty: '尚未附加世界書——目前只使用卡片自帶的世界書',
   tavernCardNameRequired: '請先填寫角色名',
   tavernCardSaved: '角色卡已儲存',
   tavernCardDeleted: '角色卡已刪除',

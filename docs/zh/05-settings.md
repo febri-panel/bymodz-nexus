@@ -130,6 +130,10 @@
 | 记忆       | 向量权重           | 0.8                       | `chat-demo:memory-bank-vector-weight`      | 不受影响             |
 | 记忆       | 关联边权重         | 0.4                       | `chat-demo:memory-bank-edge-weight`        | 不受影响             |
 | 记忆       | 标签关联与图扩展   | 关                        | `chat-demo:memory-bank-tag-expansion`      | 不受影响             |
+| 记忆       | 语义检索工具（RAG） | 开                       | `chat-demo:rag-enabled`                    | 不受影响             |
+| 记忆       | WebGPU 模型嵌入      | 开（无 WebGPU 自动走哈希端） | `chat-demo:rag-semantic`              | 不受影响             |
+| 记忆       | 索引历史聊天         | 开                       | `chat-demo:rag-index-chats`                | 不受影响             |
+| 记忆       | 默认返回条数         | 5                        | `chat-demo:rag-top-k`                      | 不受影响             |
 | 浏览器工具 | 启用浏览器工具     | 关                        | `chat-demo:agent-tools-enabled`            | 不受影响             |
 | 浏览器工具 | 单项工具开关       | 全开（随主开关）          | `chat-demo:agent-tool-flags`               | 不受影响             |
 | 浏览器工具 | 提示词注入工具配置 | 工具名 `emit_answer`、参数 `content`、强制 `tool_choice` 开 | `chat-demo:custom-injection` | 不受影响             |

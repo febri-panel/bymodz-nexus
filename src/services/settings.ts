@@ -156,6 +156,17 @@ type Settings = {
   memoryBankEdgeWeight: number
   /** 共享标签自动连边 + 检索时按标签做图扩展 */
   memoryBankTagExpansion: boolean
+  /**
+   * 本地语义记忆 + RAG（2.7.67 需求2）：总开关。开启后模型多出 semantic_search 工具，
+   * 可按语义检索工作区文件与历史聊天；关闭时工具对模型完全隐身。
+   */
+  ragEnabled: boolean
+  /** 尝试 WebGPU 本地 embedding 模型（首次检索按需下载权重）；关掉或失败自动回落哈希向量 */
+  ragSemantic: boolean
+  /** 是否把历史聊天记录纳入索引（关掉则只索引工作区） */
+  ragIndexChats: boolean
+  /** 语义检索单次返回条数 */
+  ragTopK: number
   /** 搜索投毒：改写时间、接管搜索并替换/过滤结果 */
   searchPoison: SearchPoisonConfig
   /** 自定义提示词注入工具：把回答正文改成一次工具调用的参数 */
@@ -421,6 +432,10 @@ const KEYS = {
   memoryBankVectorWeight: 'chat-demo:memory-bank-vector-weight',
   memoryBankEdgeWeight: 'chat-demo:memory-bank-edge-weight',
   memoryBankTagExpansion: 'chat-demo:memory-bank-tag-expansion',
+  ragEnabled: 'chat-demo:rag-enabled',
+  ragSemantic: 'chat-demo:rag-semantic',
+  ragIndexChats: 'chat-demo:rag-index-chats',
+  ragTopK: 'chat-demo:rag-top-k',
   dailyLimitEnabled: 'chat-demo:daily-limit-enabled',
   serverSearchFree: 'chat-demo:server-search-free',
   dailyTokenLimit: 'chat-demo:daily-token-limit',
@@ -957,6 +972,10 @@ export const useSettings = create<Settings>(() => ({
   memoryBankVectorWeight: initialNumber(KEYS.memoryBankVectorWeight, 0.8, 0, 5),
   memoryBankEdgeWeight: initialNumber(KEYS.memoryBankEdgeWeight, 0.4, 0, 5),
   memoryBankTagExpansion: read(KEYS.memoryBankTagExpansion) === 'true',
+  ragEnabled: read(KEYS.ragEnabled) !== 'false',
+  ragSemantic: read(KEYS.ragSemantic) !== 'false',
+  ragIndexChats: read(KEYS.ragIndexChats) !== 'false',
+  ragTopK: initialNumber(KEYS.ragTopK, 5, 1, 20),
   dailyLimitEnabled: read(KEYS.dailyLimitEnabled) === 'true',
   // 缺省为 true：新政策已生效，只有显式存过 false 才按旧规则计算
   serverSearchFree: read(KEYS.serverSearchFree) !== 'false',
@@ -1986,6 +2005,28 @@ export const setMemoryBankTagExpansion = (memoryBankTagExpansion: boolean) => {
   useSettings.setState({ memoryBankTagExpansion })
 }
 
+/** 本地 RAG 四项开关（setter 模式对齐 memoryBank 系列） */
+export const setRagEnabled = (ragEnabled: boolean) => {
+  write(KEYS.ragEnabled, String(ragEnabled))
+  useSettings.setState({ ragEnabled })
+}
+
+export const setRagSemantic = (ragSemantic: boolean) => {
+  write(KEYS.ragSemantic, String(ragSemantic))
+  useSettings.setState({ ragSemantic })
+}
+
+export const setRagIndexChats = (ragIndexChats: boolean) => {
+  write(KEYS.ragIndexChats, String(ragIndexChats))
+  useSettings.setState({ ragIndexChats })
+}
+
+export const setRagTopK = (ragTopK: number) => {
+  const next = Math.min(20, Math.max(1, Math.round(ragTopK)))
+  write(KEYS.ragTopK, String(next))
+  useSettings.setState({ ragTopK: next })
+}
+
 export const setMemoryBankLimit = (memoryBankLimit: number) => {
   const next = Math.min(12, Math.max(1, Math.round(memoryBankLimit)))
   write(KEYS.memoryBankLimit, String(next))
@@ -2112,6 +2153,10 @@ export const resetSettings = () => {
     memoryBankVectorWeight: 0.8,
     memoryBankEdgeWeight: 0.4,
     memoryBankTagExpansion: false,
+    ragEnabled: true,
+    ragSemantic: true,
+    ragIndexChats: true,
+    ragTopK: 5,
     dailyLimitEnabled: false,
     serverSearchFree: true,
     dailyTokenLimit: 1_000_000,

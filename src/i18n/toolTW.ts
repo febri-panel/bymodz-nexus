@@ -195,6 +195,8 @@ const labels = new Map<string, string>([
     '重启 Unkernel Linux，未保存的内存状态会丢失；需要确认。',
     '重啟 Unkernel Linux，未儲存的記憶體狀態會丟失；需要確認。',
   ],
+  ['语义检索', '語義檢索'],
+  ['按语义检索本地工作区文件与历史聊天。', '按語義檢索本地工作區檔案與歷史聊天。'],
 ])
 
 export const toolTW = (text: string): string => labels.get(text) ?? text

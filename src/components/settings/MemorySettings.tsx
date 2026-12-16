@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import {
   addSavedMemory,
@@ -48,6 +48,23 @@ import {
   toggleCrossChatMemorySession,
   useSettings,
 } from '../../services/settings.js'
+import {
+  setRagEnabled,
+  setRagSemantic,
+  setRagIndexChats,
+  setRagTopK,
+} from '../../services/settings.js'
+import {
+  buildIndex,
+  clearRagIndex,
+  ragRefreshStats,
+  useRag,
+} from '../../services/rag/index.js'
+import {
+  disposeEmbedEngine,
+  resetEmbedFailure,
+  semanticPossible,
+} from '../../services/rag/embeddings.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
 import { ParamControl } from './ParamControls.js'
@@ -257,6 +274,12 @@ export const MemorySettings = () => {
   const items = useSavedMemories((state) => state.items)
   const nodes = useMemoryBank((state) => state.nodes)
   const edges = useMemoryBank((state) => state.edges)
+  // 本地 RAG（2.7.67 需求2）：索引状态 + WebGPU 语义端可用性（同步探测 navigator.gpu）
+  const ragState = useRag()
+  const gpuPossible = semanticPossible()
+  useEffect(() => {
+    void ragRefreshStats()
+  }, [])
 
   const [newText, setNewText] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -890,6 +913,114 @@ export const MemorySettings = () => {
       <div className={styles.meta}>
         {t('memoryBankNodes')}: {nodes.length} · {t('memoryBankEdges')}: {edges.length}
       </div>
+
+      <div className={styles.groupTitle}>{t('ragSectionTitle')}</div>
+      <div className={styles.toggleRow}>
+        <div className={styles.text}>
+          <div className={styles.label}>{t('ragEnabledLabel')}</div>
+          <div className={styles.desc}>{t('ragEnabledDesc')}</div>
+        </div>
+        <Switch
+          checked={settings.ragEnabled}
+          onChange={setRagEnabled}
+          label={t('ragEnabledLabel')}
+        />
+      </div>
+      <div className={styles.toggleRow}>
+        <div className={styles.text}>
+          <div className={styles.label}>{t('ragSemanticLabel')}</div>
+          <div className={styles.desc}>
+            {t('ragSemanticDesc')}
+            {!gpuPossible ? ` ${t('ragSemanticUnavailable')}` : ''}
+          </div>
+        </div>
+        <Switch
+          checked={settings.ragSemantic}
+          onChange={(enabled) => {
+            setRagSemantic(enabled)
+            if (!enabled) {
+              // 关掉语义端顺手卸载模型，把显存还给聊天引擎
+              disposeEmbedEngine()
+            } else {
+              resetEmbedFailure()
+            }
+          }}
+          label={t('ragSemanticLabel')}
+        />
+      </div>
+      <div className={styles.toggleRow}>
+        <div className={styles.text}>
+          <div className={styles.label}>{t('ragIndexChatsLabel')}</div>
+          <div className={styles.desc}>{t('ragIndexChatsDesc')}</div>
+        </div>
+        <Switch
+          checked={settings.ragIndexChats}
+          onChange={setRagIndexChats}
+          label={t('ragIndexChatsLabel')}
+        />
+      </div>
+      <div className={styles.fieldGrid}>
+        <div className={styles.field}>
+          <div className={styles.label}>{t('ragTopKLabel')}</div>
+          <input
+            className={styles.input}
+            type="number"
+            min={1}
+            max={20}
+            value={settings.ragTopK}
+            onChange={(event) => setRagTopK(Number(event.target.value))}
+          />
+        </div>
+      </div>
+      <div className={styles.addRow}>
+        <Button
+          size="m"
+          variant="primary"
+          disabled={ragState.building}
+          onClick={() => {
+            void buildIndex((done, total) =>
+              useRag.setState({
+                progress: total > 0 ? done / total : 0,
+                progressText: `${done}/${total}`,
+              })
+            )
+          }}
+        >
+          {ragState.building
+            ? t('ragBuilding', {
+                percent: Math.round(ragState.progress * 100),
+                detail: ragState.progressText,
+              })
+            : t('ragBuildButton')}
+        </Button>
+        <Button
+          size="m"
+          variant="outlined"
+          disabled={ragState.building || ragState.chunkCount === 0}
+          onClick={() => {
+            void clearRagIndex()
+            showToast({ key: 'ragCleared' })
+          }}
+        >
+          {t('ragClearButton')}
+        </Button>
+      </div>
+      <div className={styles.meta}>
+        {t('ragStatusChunks')}: {ragState.chunkCount}
+        {' · '}
+        {t('ragStatusWebgpu')}: {ragState.byBackend.webgpu}
+        {' · '}
+        {t('ragStatusHash')}: {ragState.byBackend.hash}
+        {' · '}
+        {t('ragStatusDocs')}: {ragState.workspaceDocs + ragState.chatDocs}
+        {' · '}
+        {ragState.lastBuildAt === 0
+          ? t('ragNeverBuilt')
+          : t('ragLastBuild', { time: new Date(ragState.lastBuildAt).toLocaleString() })}
+      </div>
+      {ragState.lastError !== '' ? (
+        <div className={styles.hint}>{t('ragError')}: {ragState.lastError}</div>
+      ) : null}
 
       <div className={styles.groupTitle}>{t('memoryGraphTitle')}</div>
       {nodes.length > 0 ? (

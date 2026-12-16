@@ -1817,6 +1817,10 @@ const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
     {
+      title: 'changelogV2767Title',
+      items: ['changelogV2767TavernBooks', 'changelogV2767Rag', 'changelogV2767Split'],
+    },
+    {
       title: 'changelogV2766Title',
       items: ['changelogV2766Unkernel', 'changelogV2766Cpus'],
     },

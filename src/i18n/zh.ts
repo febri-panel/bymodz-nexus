@@ -934,6 +934,28 @@ export const zh = {
   memoryBankNodes: '节点',
   memoryBankEdges: '关联',
   memoryBankClear: '清空记忆库',
+  ragSectionTitle: '本地语义检索（RAG）',
+  ragEnabledLabel: '语义检索工具',
+  ragEnabledDesc:
+    '模型可主动检索本地工作区文件与历史聊天（semantic_search 工具）。索引、嵌入、检索全程在本机完成，不上传任何内容',
+  ragSemanticLabel: 'WebGPU 本地模型嵌入',
+  ragSemanticDesc:
+    '用 snowflake-arctic-embed-s 生成真语义向量（显存约 240MB，首次使用按需下载权重，之后走本地缓存）',
+  ragSemanticUnavailable: '当前浏览器没有 WebGPU，将自动使用哈希向量后端（词法级匹配，零下载）',
+  ragIndexChatsLabel: '索引历史聊天',
+  ragIndexChatsDesc: '把所有未归档会话的最近 160 轮纳入向量索引；关闭后只索引工作区文件',
+  ragTopKLabel: '默认返回条数',
+  ragBuildButton: '立即构建索引',
+  ragBuilding: '构建中 {percent}%（{detail}）',
+  ragClearButton: '清空索引',
+  ragCleared: '本地语义索引已清空',
+  ragStatusChunks: '文本块',
+  ragStatusWebgpu: '语义',
+  ragStatusHash: '哈希',
+  ragStatusDocs: '文档',
+  ragNeverBuilt: '尚未构建',
+  ragLastBuild: '上次构建 {time}',
+  ragError: '最近一次构建出错',
   memoryGraphTitle: '关系图',
   memoryGraphHint: '点击节点查看内容；最多绘制 80 个节点。',
   memoryGraphShowing: '显示 {shown} / {total} 个节点',
@@ -3167,6 +3189,13 @@ export const zh = {
   changelogV2761Title: 'v2.7.61 · 2026-12',
   changelogV2761Import:
     '设置 → 数据管理 → 导入历史对话（覆盖导入与追加合并）的确认框新增「导入选项」：① 编辑过提问或重新生成过回答的对话，可选择导入全部分支（默认，导入后可切换查看各版本）或只导入当前显示的分支；② 可只导入最近更新的若干个对话，留空表示全部，未导入的对话数会在结果中注明；③ 可限制单个对话最多保留的消息数，留空表示不限制，超出时保留最近的消息并从一条完整的提问开始。分支开关默认开启（导入全部分支），另外两项默认留空；不改动时导入结果与之前一致。',
+  changelogV2767Title: 'v2.7.67 · 2026-12',
+  changelogV2767TavernBooks:
+    '回应反馈「世界书导入后和角色卡不联动」：世界书与角色卡现在有两条明确的联动通道，并且都能在界面上操作。① 卡自带：角色卡编辑页的「世界书」下拉把书绑到卡上，开始对话自动加载（这条此前就有，但入口藏得深）；② 会话附加：酒馆会话的消息区上方新增「附加世界书」勾选条，展开即见世界书库的全部书目，勾选只对当前会话生效，卡自带的书标着「卡自带」恒开、不用重复勾。世界书页签顶部加了用法说明，空状态文案同步改写。装配层（卡书 + 会话书去重合并注入）本来就在，这次是把缺失的会话侧写入口和引导补齐——开发者工具的酒馆面板里也能看到每轮实际生效的书。',
+  changelogV2767Rag:
+    '本地语义记忆 + RAG：模型现在能主动检索「我的工作区」和「之前的对话」，全程在本机完成，不上传任何内容。新增 semantic_search 工具（浏览器 Agent 工具之一）：按语义在虚拟工作区的文本文件与历史聊天的消息里找相关内容，scope 可选工作区 / 聊天 / 全部。嵌入走两级后端：浏览器有 WebGPU 时按需下载 snowflake-arctic-embed-s 模型（约百 MB 权重，之后走本地缓存；独立 Worker 加载，不会挤掉聊天模型的显存），没有 WebGPU（Android WebView、旧 Safari）自动回落确定性哈希向量（CJK 双字特征 + FNV 签名投影，零下载）。索引按文档分块（400 字符目标块 + 整行重叠），向量 int8 量化存 IndexedDB，构建用「文档签名」做增量——只有新增或改动的文件 / 会话才重新嵌入，上限 8000 块超出淘汰最旧。入口在设置 → 记忆 → 「本地语义检索（RAG）」：三个开关（工具总开关 / WebGPU 模型 / 索引历史聊天）、默认返回条数、立即构建与清空索引、语义 / 哈希块数与上次构建时间一目了然。',
+  changelogV2767Split:
+    '首屏包体瘦身：文档（中英繁全部正文）、酒馆（卡片 / 世界书 / 小说模式等约 1.7 万行）、实验台、设置弹窗（含记忆与 RAG 分区）、分享页、TG 解密页全部改成按需加载——只有第一次打开对应界面时才拉取各自的 JS 分块，首屏 main.js 从 9.48MB 降到 8.56MB（gzip 后传输量按比例再小一截）。Unkernel 面板与下拉手势层保持常驻（Service Worker 注册时序需要），WebVM 终端、Mermaid、KaTeX 与代码高亮语言包原本就是懒加载，这次一并核对确认。要说清楚的是：分块全部随 APK 打包，APK 文件大小不变（约 140MB，大头是 unkernel 的离线镜像与内核 132MB）——瘦身改善的是首屏加载与网页冷启动，不是安装包体积。',
   changelogV2766Title: 'v2.7.66 · 2026-12',
   changelogV2766Unkernel:
     '内置的 unkernel 更新到上游最新版（pithings/unkernel，2026-12-14 的 main 分支）：Linux 内核升到 7.3.8+，Alpine / Debian 镜像、UP 与 SMP 内核、GL 渲染器（virgl）和 Vulkan 转换器（kwvk-naga）都来自上游 2026-12-11 的最新发行版 v0.3.0，启动到 Debian 13 shell 约 1.3 秒。上游这两个多月的更新一并带入：x86_64 与 i386 程序通过 box64 在 Debian 镜像里运行、X 应用以窗口形式显示在页面上（Xwayland + xwayland-satellite）、终端历史搜索与静默回放、SWAP（zram / zswap）、JIT 的 SoftTLB 合并与块表改进、磁盘碎片读写批量处理等；AI 文件夹新增 opencode，工具文件夹新增 Hex（本地语音听写），游戏文件夹新增 Steam（仅 Valve 的 ARM64 客户端）。本项目对 unkernel 的改动全部保留：界面汉化、AI 文件夹里的 DSH go（DeepSeek Harness 的轻量 Go 版）、/unkernel/ 路径前缀，以及只注销页面自身 Service Worker、不碰宿主应用跨源隔离 Worker 的保护；镜像与内核仍然随应用离线内置，不依赖外网。本次一并修掉两个问题：DSH go 启动时二进制下载报「不是有效的 URL」导致无法运行（升级时漏移植了相对地址解析，现已补回并实测从启动器点击到 REPL 就绪全通）；终端窗口最大化后字体发虚（上游新默认的 WebGL 终端渲染器在窗口变大或高缩放屏上会把文字重采样，改回 DOM 渲染器，任意尺寸与缩放下都清晰）。汉化也加深了一层：桌面启动器、任务栏、系统托盘的全部面板（CPU / 内存 / 磁盘 / 网络 / 端口 / 串口 / 声音 / 显示 / 蓝牙 / 传输）、设置窗口各分区、Tailscale、终端内查找栏与性能诊断页现在都是中文。',
@@ -3341,7 +3370,8 @@ export const zh = {
   tavernImportChat: '导入 ST 聊天',
   tavernNewCard: '新建角色卡',
   tavernNoCards: '还没有角色卡。导入 PNG（chara V2/V3）或 JSON 角色卡即可开始。',
-  tavernNoBooks: '还没有世界书。可导入 SillyTavern 世界书 JSON，或新建后挂到角色卡上。',
+  tavernNoBooks:
+    '还没有世界书。导入 SillyTavern 世界书 JSON 或新建后，两种用法：在角色卡编辑里绑定「世界书」（开聊自动加载），或在对话上方的「附加世界书」勾选（只对当前会话生效）。',
   tavernNoPresets: '还没有采样预设。',
   tavernImported: '已导入 {count} 张角色卡',
   tavernImportFailed: '无法解析文件「{name}」',
@@ -3350,6 +3380,17 @@ export const zh = {
   tavernPresetLimit: '预设数量已达上限',
   tavernBookEntryLimit: '世界书条目数量已达上限',
   tavernBookImported: '世界书已导入（{count} 条）',
+  tavernBooksUsageHint:
+    '用法：在角色卡编辑里绑定「世界书」，开聊自动加载；或在对话上方「附加世界书」勾选，只对当前会话生效',
+  tavernBooksBarSummary: '世界书：卡自带 {card} 本 · 会话附加 {extra} 本',
+  tavernBooksBarExpand: '附加世界书',
+  tavernBooksBarCollapse: '收起',
+  tavernBooksBarClear: '全部取消',
+  tavernBooksBarHint:
+    '勾选后与卡自带世界书一起参与关键词扫描注入，下一轮即生效；卡绑定的书恒生效，无需在这里重复勾选',
+  tavernBooksBarSaved: '会话世界书已更新',
+  tavernBooksFromCard: '卡自带',
+  tavernBooksBarEmpty: '尚未附加世界书——当前只使用卡片自带的世界书',
   tavernCardNameRequired: '请先填写角色名',
   tavernCardSaved: '角色卡已保存',
   tavernCardDeleted: '角色卡已删除',

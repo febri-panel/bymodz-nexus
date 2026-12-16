@@ -1045,6 +1045,7 @@ export const allAgentTools = (): AgentTool[] => [
   ...unkernelTools(),
   ...sshEnvTools(),
   ...sessionTools(),
+  ...ragTools(),
   ...mcpTools(),
 ]
 
@@ -1087,6 +1088,13 @@ let sessionTools: () => AgentTool[] = () => []
 /** 由 agentToolSettings 注入会话工具（模型自开会话 / 会话目录 / 角色圆桌） */
 export const registerSessionTools = (loader: () => AgentTool[]) => {
   sessionTools = loader
+}
+
+let ragTools: () => AgentTool[] = () => []
+
+/** 由 agentToolSettings 注入本地语义检索工具（2.7.67 需求2，RAG 模块自带开关门） */
+export const registerRagTools = (loader: () => AgentTool[]) => {
+  ragTools = loader
 }
 
 let mcpTools: () => AgentTool[] = () => []

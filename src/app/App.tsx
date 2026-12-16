@@ -1,5 +1,12 @@
 import clsx from 'clsx'
-import { useEffect, useRef, type TouchEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  type ReactNode,
+  type TouchEvent,
+} from 'react'
 import { useTranslate } from '../i18n/index.js'
 import { useSettings } from '../services/settings.js'
 import {
@@ -20,21 +27,19 @@ import { closeSearchPanel } from '../components/search/searchPanelState.js'
 import { SessionView } from '../components/session/SessionView.js'
 import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
-import { ensureApiKey, openSettings } from '../components/settings/settingsDialogState.js'
+import {
+  ensureApiKey,
+  openSettings,
+  useSettingsDialog,
+} from '../components/settings/settingsDialogState.js'
 import { consumeOpenParam } from '../services/telegram/vmJump.js'
-import { detectDecryptLink } from '../components/telegram/TgDecryptView.js'
-import { TgDecryptView } from '../components/telegram/TgDecryptView.js'
+import { parseDecryptLink } from '../services/telegram/share.js'
 import { setClosingConfirmation } from '../services/telegram/actions.js'
-import { SettingsDialog } from '../components/settings/SettingsDialog.js'
 import { ToolApprovalDialog } from '../components/agent/ToolApprovalDialog.js'
-import { StatsDialog } from '../components/session/StatsDialog.js'
-import { DeveloperToolsDialog } from '../components/session/DeveloperToolsDialog.js'
+import { useStatsDialog } from '../components/session/statsDialogState.js'
+import { useDeveloperTools } from '../components/session/developerToolsState.js'
 import { BetaModeDialog } from '../components/sider/BetaModeDialog.js'
-import { ShareView } from '../components/share/ShareView.js'
 import { useShareRoute } from '../services/share/route.js'
-import { LabView } from '../components/lab/LabView.js'
-import { DocsView } from '../components/docs/DocsView.js'
-import { TavernView } from '../components/tavern/TavernView.js'
 import { useTavern, useTavernView } from '../services/tavern/tavernStore.js'
 import { useDocs, closeDocs } from '../services/docs/docsStore.js'
 import { useBackHandler } from '../services/nativeBack.js'
@@ -63,6 +68,45 @@ import { loadModel, refreshDownloaded } from '../services/local/engine.js'
 import { useLocalModels } from '../services/local/store.js'
 import styles from './App.module.css'
 
+/**
+ * 重面板按需加载（2.7.67 需求3）：文档（docsContent + docsTW ≈273KB）、酒馆（≈1MB 组件树）、
+ * 实验台、分享页、解密页、设置弹窗（含记忆/RAG 等全部设置分区）都是条件挂载的界面，
+ * 打进首屏 main.js 只让冷启动多背几百 KB gzip——用 React.lazy 拆成 async chunk，
+ * 只在对应状态首次为真时拉取。UnkernelPanel/PullToUnkernel 不拆：它们要在应用启动即
+ * 注册 distro 修复 SW 并常驻手势层，延后挂载会破坏「首开即赶上切片」的时序。
+ */
+const DocsView = lazy(() =>
+  import('../components/docs/DocsView.js').then((m) => ({ default: m.DocsView }))
+)
+const TavernView = lazy(() =>
+  import('../components/tavern/TavernView.js').then((m) => ({ default: m.TavernView }))
+)
+const LabView = lazy(() =>
+  import('../components/lab/LabView.js').then((m) => ({ default: m.LabView }))
+)
+const ShareView = lazy(() =>
+  import('../components/share/ShareView.js').then((m) => ({ default: m.ShareView }))
+)
+const TgDecryptView = lazy(() =>
+  import('../components/telegram/TgDecryptView.js').then((m) => ({ default: m.TgDecryptView }))
+)
+const SettingsDialog = lazy(() =>
+  import('../components/settings/SettingsDialog.js').then((m) => ({ default: m.SettingsDialog }))
+)
+const StatsDialog = lazy(() =>
+  import('../components/session/StatsDialog.js').then((m) => ({ default: m.StatsDialog }))
+)
+const DeveloperToolsDialog = lazy(() =>
+  import('../components/session/DeveloperToolsDialog.js').then((m) => ({
+    default: m.DeveloperToolsDialog,
+  }))
+)
+
+/** 懒挂载面板的统一兜底：null 即可，这些视图出现前本就有各自的加载/骨架 */
+const Lazy = ({ children }: { children: ReactNode }) => (
+  <Suspense fallback={null}>{children}</Suspense>
+)
+
 export const App = () => {
   const t = useTranslate()
   const isMobile = useIsMobile()
@@ -89,6 +133,10 @@ export const App = () => {
   const labOpen = useLab((state) => state.open)
   const docsOpen = useDocs((state) => state.open)
   const tavernOpen = useTavernView((state) => state.open)
+  // 懒挂载面板的门控标志：状态 store 文件都是几十行的 zustand，静态引入无成本
+  const settingsOpen = useSettingsDialog((state) => state.open)
+  const statsOpen = useStatsDialog((state) => state.open)
+  const devToolsOpen = useDeveloperTools((state) => state.open)
   const mobileSiderOpen = useMobileSider((state) => state.open) && isMobile
   const shareRoute = useShareRoute()
   // APK 返回手势：先关最上层浮层（抽屉 / 项目文档 / 实验台），都不开时才走历史或退出
@@ -294,13 +342,21 @@ export const App = () => {
   }, [])
 
   if (shareRoute !== null) {
-    return <ShareView route={shareRoute} />
+    return (
+      <Lazy>
+        <ShareView route={shareRoute} />
+      </Lazy>
+    )
   }
 
   // 加密分享深链（?tgdec=1&ref=…#k=…）：整页短路到解密视图
-  const decryptLink = detectDecryptLink()
+  const decryptLink = parseDecryptLink(window.location.search, window.location.hash)
   if (decryptLink !== null) {
-    return <TgDecryptView target={decryptLink} />
+    return (
+      <Lazy>
+        <TgDecryptView target={decryptLink} />
+      </Lazy>
+    )
   }
   return (
     <>
@@ -335,9 +391,13 @@ export const App = () => {
             <div className={styles.content}>
               {siderCollapsed ? <CollapsedSider /> : null}
               {docsOpen ? (
-                <DocsView />
+                <Lazy>
+                  <DocsView />
+                </Lazy>
               ) : tavernOpen ? (
-                <TavernView />
+                <Lazy>
+                  <TavernView />
+                </Lazy>
               ) : labOpen ? (
                 <ErrorBoundary
                   fallback={(error) => (
@@ -350,7 +410,9 @@ export const App = () => {
                     </div>
                   )}
                 >
-                  <LabView />
+                  <Lazy>
+                    <LabView />
+                  </Lazy>
                 </ErrorBoundary>
               ) : !ready || (activeId !== null && !session) ? (
                 <div className={styles.loadingView}>
@@ -398,9 +460,22 @@ export const App = () => {
         <SearchPanel />
       </div>
       <UnkernelPanel />
-      <SettingsDialog />
-      <StatsDialog />
-      <DeveloperToolsDialog />
+      {/* 弹窗仅在最第一次打开时拉取自身 chunk（未开的懒组件不挂载，避免首屏就加载） */}
+      {settingsOpen ? (
+        <Lazy>
+          <SettingsDialog />
+        </Lazy>
+      ) : null}
+      {statsOpen ? (
+        <Lazy>
+          <StatsDialog />
+        </Lazy>
+      ) : null}
+      {devToolsOpen ? (
+        <Lazy>
+          <DeveloperToolsDialog />
+        </Lazy>
+      ) : null}
       <BetaModeDialog />
       <ToolApprovalDialog />
       <Toast />

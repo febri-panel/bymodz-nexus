@@ -1021,6 +1021,30 @@ export const en = {
   memoryBankNodes: 'Nodes',
   memoryBankEdges: 'Edges',
   memoryBankClear: 'Clear graph',
+  ragSectionTitle: 'Local semantic search (RAG)',
+  ragEnabledLabel: 'Semantic search tool',
+  ragEnabledDesc:
+    'Lets the model search local workspace files and past chats on its own (semantic_search tool). Indexing, embedding and retrieval all run on this device — nothing is uploaded',
+  ragSemanticLabel: 'WebGPU local embedding model',
+  ragSemanticDesc:
+    'True semantic vectors via snowflake-arctic-embed-s (~240MB VRAM; weights download on first use, then served from local cache)',
+  ragSemanticUnavailable:
+    'No WebGPU in this browser — the hash backend (lexical matching, zero download) is used automatically',
+  ragIndexChatsLabel: 'Index past chats',
+  ragIndexChatsDesc:
+    'Include the latest 160 rounds of every non-archived session in the vector index; off means workspace files only',
+  ragTopKLabel: 'Default result count',
+  ragBuildButton: 'Build index now',
+  ragBuilding: 'Building… {percent}% ({detail})',
+  ragClearButton: 'Clear index',
+  ragCleared: 'Local semantic index cleared',
+  ragStatusChunks: 'chunks',
+  ragStatusWebgpu: 'semantic',
+  ragStatusHash: 'hash',
+  ragStatusDocs: 'docs',
+  ragNeverBuilt: 'never built',
+  ragLastBuild: 'last built {time}',
+  ragError: 'Last build error',
   memoryGraphTitle: 'Relation graph',
   memoryGraphHint: 'Click a node to inspect it; up to 80 nodes are drawn.',
   memoryGraphShowing: 'Showing {shown} / {total} nodes',
@@ -3360,6 +3384,13 @@ export const en = {
   changelogV2761Title: 'v2.7.61 · 2026-12',
   changelogV2761Import:
     'The confirm dialog for importing chat history (both replace and merge import, under Settings → Data management) gains an "Import options" section. 1) For chats with edited questions or regenerated answers, choose whether to import all branches (the default; switch between versions after importing) or only the branch currently shown. 2) Import only the most recently updated chats; leave empty for all, and the result states how many were left out. 3) Cap the messages kept per chat; leave empty for no limit. When the cap is exceeded the most recent messages are kept and the chat starts from a complete question. The branch switch is on by default (import all branches) and the other two are empty by default, so an unchanged import behaves as before.',
+  changelogV2767Title: 'v2.7.67 · 2026-12',
+  changelogV2767TavernBooks:
+    'Answering the report “imported a world book but it does not combine with the character card”: world books now have two clear, UI-reachable ways to bind to a card. 1) Card-bound — the “World book” dropdown on the card editor links a book to that card and it auto-loads when a chat starts (this existed before but the entry was buried). 2) Chat-attached — a new “Attach world books” bar above the messages of any tavern chat lists every book; ticking one affects only the current chat, while card-bound books show as “from card” and stay on without a tick. The World books tab header and empty-state text now explain both paths. The assembly layer already merged card books with per-chat books (de-duplicated) into the system prompt; what was missing was the chat-side write path and the guidance, both added here — the Developer tools tavern panel also shows which books actually fire each turn.',
+  changelogV2767Rag:
+    'Local semantic memory + RAG: the model can now search “my workspace” and “previous chats” on its own, entirely on-device — nothing is uploaded. A new semantic_search tool (one of the browser agent tools) finds relevant content across virtual-workspace text files and past chat messages, with scope = workspace / chat / all. Embeddings use a two-tier backend: with WebGPU the browser downloads the snowflake-arctic-embed-s model on first use (weights cached locally afterwards, loaded in a separate worker so it never evicts the chat model’s VRAM); without WebGPU (Android WebView, older Safari) it falls back to a deterministic hash embedding (CJK bigrams + FNV signed projection, zero download). Documents are chunked (~400 chars with whole-line overlap) and vectors stored int8-quantized in IndexedDB; builds are incremental via a document signature, so only new or changed files / chats get re-embedded, capped at 8000 chunks with oldest-first eviction. Controls live under Settings → Memory → “Local semantic search (RAG)”: three switches (tool, WebGPU model, index past chats), a default result count, build-now and clear-index buttons, and a status line showing semantic / hash chunk counts and the last build time.',
+  changelogV2767Split:
+    'First-load slimming: the docs (all Chinese / English / Traditional bodies), the tavern (cards, world books, novel mode and more — roughly 17k lines), the lab, the settings dialog (including the memory and RAG sections), the share page and the TG decrypt page are all loaded on demand now — each JS chunk is fetched only the first time you open its view, cutting the initial main.js from 9.48 MB to 8.56 MB (the gzip transfer shrinks proportionally further). The Unkernel panel and the pull-down gesture layer stay eager because their service-worker registration timing needs them resident; the WebVM terminal, Mermaid, KaTeX and the code-highlight language packs were already lazy and are confirmed so here. To be clear: every chunk still ships inside the APK, so the installed file size is unchanged (~140 MB, dominated by unkernel’s 132 MB of offline images and kernels) — this slimming improves first paint and the web cold start, not the installer.',
   changelogV2766Title: 'v2.7.66 · 2026-12',
   changelogV2766Unkernel:
     'The bundled unkernel is updated to the latest upstream (pithings/unkernel, main as of 2026-12-14): the Linux kernel moves to 7.3.8+, and the Alpine / Debian images, the UP and SMP kernels, the GL renderer (virgl) and the Vulkan translator (kwvk-naga) all come from the latest upstream release v0.3.0 of 2026-12-11; booting to a Debian 13 shell takes about 1.3 seconds. The upstream changes of the past two months come along: x86_64 and i386 binaries run on the Debian image through box64, X apps show as windows of the page (Xwayland + xwayland-satellite), terminal history search and silent replay, guest swap (zram / zswap), the JIT\'s SoftTLB coalescing and block table improvements, batched fragmented disk reads and writes, and more; the AI folder gains opencode, the Tools folder gains Hex (local voice dictation) and the Games folder gains Steam (Valve\'s ARM64 client only). Every change this project makes to unkernel is kept: the Chinese interface, DSH go in the AI folder (the lightweight Go build of DeepSeek Harness), the /unkernel/ path prefix, and the guard that unregisters only the page\'s own service worker and leaves the host app\'s cross-origin isolation worker alone; the images and kernels stay bundled offline with the app. Two bugs also go: DSH go failed to start because its bundled binary download threw "is not a valid URL" (the relative-URL resolution this project adds to the downloader was lost in the upgrade; it is back, and a launcher click through to a ready REPL is verified end to end), and terminal text turned soft when a window was maximized (upstream\'s new default WebGL terminal renderer resamples glyphs at larger sizes and on scaled displays; this build keeps the DOM renderer, crisp at any size and scale). The translation also runs deeper: the desktop launcher, the panel, every system-tray popover (CPU, memory, disk, network, ports, serial, sound, display, Bluetooth, transfers), each settings section, Tailscale, the terminal find bar and the profiling pages are now in Chinese.',
@@ -3537,7 +3568,7 @@ export const en = {
   tavernNewCard: 'New card',
   tavernNoCards: 'No character cards yet. Import a PNG (chara V2/V3) or JSON card to begin.',
   tavernNoBooks:
-    'No world books yet. Import a SillyTavern world-book JSON, or create one and attach it to a card.',
+    'No world books yet. Import a SillyTavern world-book JSON or create one, then use it two ways: bind it on a card via “World book” in the card editor (auto-loaded when a chat starts), or tick it under “Attach world books” above the conversation (this chat only).',
   tavernNoPresets: 'No sampling presets yet.',
   tavernImported: 'Imported {count} character card(s)',
   tavernImportFailed: 'Could not parse file “{name}”',
@@ -3546,6 +3577,17 @@ export const en = {
   tavernPresetLimit: 'Preset limit reached',
   tavernBookEntryLimit: 'World book entry limit reached',
   tavernBookImported: 'World book imported ({count} entries)',
+  tavernBooksUsageHint:
+    'How to use: bind a book in the card editor’s “World book” field (auto-loaded on chat start), or tick “Attach world books” above the conversation (this chat only)',
+  tavernBooksBarSummary: 'World books: {card} from cards · {extra} attached',
+  tavernBooksBarExpand: 'Attach world books',
+  tavernBooksBarCollapse: 'Collapse',
+  tavernBooksBarClear: 'Clear all',
+  tavernBooksBarHint:
+    'Ticked books join card-bound books in keyword scanning from the next turn; books bound to the card are always active and need no tick here',
+  tavernBooksBarSaved: 'Chat world books updated',
+  tavernBooksFromCard: 'from card',
+  tavernBooksBarEmpty: 'No extra books attached — only card-bound books are active',
   tavernCardNameRequired: 'Please give the character a name first',
   tavernCardSaved: 'Card saved',
   tavernCardDeleted: 'Card deleted',

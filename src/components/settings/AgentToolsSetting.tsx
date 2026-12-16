@@ -10,6 +10,7 @@ import {
   useAgentTools,
 } from '../../services/agent/agentToolSettings.js'
 import { AGENT_TOOLS, agentToolSupported } from '../../services/agent/tools.js'
+import { RAG_TOOLS } from '../../services/rag/tools.js'
 import { envRequest, type SandboxMode } from '../../services/agent/environment.js'
 import {
   setAgentDirectoryReadBodies,
@@ -226,7 +227,7 @@ export const AgentToolsSetting = () => {
 
       <div className={settingsStyles.groupTitle}>{t('agentToolsListTitle')}</div>
       <div className={styles.list}>
-        {AGENT_TOOLS.map((tool) => {
+        {[...AGENT_TOOLS, ...RAG_TOOLS].map((tool) => {
           const supported = agentToolSupported(tool)
           const checked = enabled && flags[tool.id] !== false
           const label = locale === 'en-US' ? tool.labelEn : localize(tool.label)

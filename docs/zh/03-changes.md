@@ -2215,6 +2215,33 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **Agent**：`unkernel_status` 不再报宿主的 `config.cpus`（已不存在），改报跨源隔离状态；虚拟机就绪后仍会用 `nproc` 列出真实核数。
 - **验证**：`tests/unkernel-cpus-page-owned.test.mjs` 3 项——默认 URL 不含 `cpus` / `worker`、配置里没有这两个字段、旧存档残留被忽略；浏览器实测裸 URL 加载后页面内「设置」的 `#opt-cpus` 滑块存在、可拖动、未被禁用；宿主设置弹窗实测 Unkernel 分组内无任何 range 滑块、「跨源隔离」开关在场、无页面错误。`pnpm lint` 0 / `tsc --noEmit` 0 / 1150 项测试通过 / `pnpm build` 通过。
 
+---
+
+## 3.123 世界书与角色卡正式联动 (2.7.67)
+
+- **背景**：用户反馈「酒馆导入世界书以后，在角色卡这边只看到开始对话，直接点不会和世界书联动」。查装配层：`planTavernTurn` 一直支持「卡自带 bookId + 会话附加 bookIds」两条通道去重合并，但 `bookIds` 在界面上**没有任何写入口**——导入的书要么提前在卡编辑页的下拉里绑好，要么根本进不了对话；而卡编辑页的入口又藏在编辑弹窗内，从卡列表直接点「开始对话」时完全感知不到。
+- **会话侧**：酒馆会话消息区上方新增「附加世界书」勾选条（`TavernBooksBar`）：汇总行显示「卡自带 N 本 · 会话附加 M 本」，展开列出世界书库全部书目，勾选即写 `SessionTavern.bookIds`（`setSessionTavernBooks`，去重、剔空、钳 20 本，传空清除）；卡绑定的书标注「卡自带」并恒为勾选态，避免重复语义。下一轮对话即生效，不落消息历史。
+- **引导侧**：世界书页签工具栏加一行常驻用法说明（两条通道各说一遍），空状态文案从「挂到角色卡上」改为写明两种用法；卡编辑页「世界书」下拉保持不变。
+- **验证**：`tests/tavern-session-books.test.mjs` 6 项——无卡绑定时会话书可注入、卡书 + 会话书合并且重复 id 只注入一次、幽灵 id 静默忽略、store 写入口与上限、UI 接线、三语键齐备；浏览器实测酒馆会话勾选条展开可勾选并落库。
+
+## 3.124 本地语义记忆 + RAG (2.7.67)
+
+- **目标**：真正的本地语义记忆，不是关键词匹配。模型要能主动检索「我的工作区」与「之前的对话」，且不上传任何内容、APK 里也要可用。
+- **嵌入后端链**（`src/services/rag/embeddings.ts`）：优先 WebLLM 的 `snowflake-arctic-embed-s`（384 维，显存 ~240MB，首次按需下载、之后走 Cache Storage；跑在**独立 Worker**，不 reload 聊天引擎的模型）；无 WebGPU（Android WebView、旧 Safari）或加载失败时自动回落**确定性哈希 embedding**（CJK 双字 + 拉丁词特征 → FNV 签名投影 → L2 归一，256 维，零下载零联网）。后端标识随块入库，混库检索各查各的组。
+- **索引**（`src/services/rag/`）：工作区文本文件与历史会话（每会话最近 160 轮，跳过归档）按行聚合成 ~400 字符块、相邻块整行重叠；向量 int8 量化 base64 存 IndexedDB（无 IDB 环境自动切内存表），总量 8000 块封顶、超出按最旧淘汰；重建用「文档签名」（文件集合 + updatedAt + 索引范围开关）做增量，未变化的文档一个块都不重嵌。
+- **工具**：`semantic_search`（scope = all/workspace/chat，top_k 可覆盖设置值）注册进 Agent 工具表，受 RAG 总开关与浏览器工具主开关双重门控；结果行标注来源（工作区路径 / 会话标题）与后端，命中限流同文档不刷屏。
+- **设置**：设置 → 记忆 → 「本地语义检索（RAG）」：工具开关、WebGPU 模型开关（环境不支持时文案直接说明会走哈希端）、历史聊天索引开关、默认返回条数、立即构建 / 清空索引与状态行（语义 / 哈希块数、文档数、上次构建时间）。
+- **边界**：arctic-embed 以英文训练为主，中文语义质量弱于专用 bge 系列，但对「找之前聊过 / 工作区哪个文件提过」已显著好于哈希端；APK 的 WebView 没有 WebGPU，索引全走哈希端。聊天索引在打开设置里的构建按钮或模型首次调用 `semantic_search` 时按需建立，不做后台常驻。
+- **验证**：`tests/rag-local.test.mjs` 14 项——分块 / 重叠 / 超长硬切、哈希向量确定性与区分度、int8 往返误差 ≤1/127、topK 排序与阈值、端到端（建索引 → 检索命中最相关文档 → 增量不重建 → 删文件清孤儿块 → 清空）、聊天组索引、工具门控。
+
+## 3.125 首屏包体按需加载 (2.7.67)
+
+- **做法**：文档视图（中英繁正文模块）、酒馆视图（卡片 / 世界书 / 小说 / 正则全模块树）、实验台、设置弹窗（含记忆与 RAG 分区）、分享页、TG 解密页、统计与开发者工具弹窗全部改 `React.lazy` + 条件挂载——首屏不再为没打开过的界面背代码。Unkernel 面板与下拉手势层保持常驻：distro 修复 SW 需要在应用启动时注册，且它们是宿主核心入口；WebVM 终端（xterm）、Mermaid、KaTeX 与 Prism 语言包此前已是动态导入，本次核对确认（Prism 核心仍随消息渲染链路，属首屏渲染代码块的必需项）。
+- **效果**：首屏 `main.js` 9.48MB → 8.56MB（-916KB，gzip 传输量按比例再降）；web-llm 运行时确认在异步 chunk（首屏不加载）。**注意**：所有分块仍随 APK 打包，所以 **APK 文件大小不变**（约 140MB，主体是 unkernel 的 132MB 离线镜像与内核）——本项瘦身改善的是网页冷启动与首屏加载，不是安装包体积。想把 unkernel 做成「按需下载 + 缓存」而非内置，需要改造原生 `LocalServer` 做远端拉取与落盘，属独立工程，本版未纳入。
+- **验证**：`pnpm build` 后比对 `dist/static/js/main.*.js` 字节数与 `index.html` 首屏 script 清单（仅 main 一个 JS）；打开文档 / 酒馆 / 设置时对应 async chunk 才出现在网络面板。
+
+Android: `deepseek-unrestricted-2.7.67.apk` · versionCode 337 · 140.0 MiB · SHA-256 `cb305884b6fbea58937a6b0c409a4c908a7d71a0bf6cb385d757b28b1cedd948`
+
 Android: `deepseek-unrestricted-2.7.66.apk` · versionCode 336 · 140.0 MiB · SHA-256 `008db8ba6d93a17fe7d53f0c999b0c3404dd14ddf1945e575c956052faa8ae21`
 
 Android: `deepseek-unrestricted-2.7.65.apk` · versionCode 335 · 138.1 MiB · SHA-256 `ac36fdcb2a45f4c813a612fc4b3d41aac76a1ca7b333c1f568972b41671dd368`

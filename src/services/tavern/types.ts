@@ -314,4 +314,6 @@ export const TAVERN_LIMITS = {
   GROUP_INTRO: 2000,
   /** 群聊单会话最多几张卡（对齐既有角色群聊规模） */
   GROUP_CARDS: 6,
+  /** 单会话最多附加几本世界书（不含卡自带；对齐 ST 同时激活多本的现实规模） */
+  SESSION_BOOKS: 20,
 } as const
