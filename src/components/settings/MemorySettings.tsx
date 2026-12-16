@@ -60,6 +60,8 @@ import {
   ragRefreshStats,
   useRag,
 } from '../../services/rag/index.js'
+import { listDocuments, searchRag } from '../../services/rag/index.js'
+import type { RagDocView, RagHit } from '../../services/rag/index.js'
 import {
   disposeEmbedEngine,
   resetEmbedFailure,
@@ -148,6 +150,184 @@ const layoutGraph = (nodes: MemoryNode[], edges: MemoryEdge[]) => {
     }
   }
   return { visible, positions }
+}
+
+/**
+ * RAG 检索与索引浏览器（2.7.67 RAG×记忆耦合）：
+ * - 检索：输入查询 + 范围（全部 / 工作区 / 聊天 / 记忆），命中带来源徽标、相似度与片段；
+ * - 生成：每条命中一键「存为长期记忆」或「生成网状节点」（节点沿用当前维度与标签连边设置）；
+ *   写回后文档签名变化，下一次检索自动把新记忆纳入索引——检索 → 生成 → 再检索闭环；
+ * - 查看：索引浏览器按文档聚合全部块（来源 / 块数 / 后端 / 更新时间），展开逐块读原文。
+ * 只读记忆两库的 zustand 状态做索引、经用户确认后才写回，热路径注入逻辑一律不动。
+ */
+const RagExplorer = () => {
+  const t = useTranslate()
+  const settings = useSettings()
+  const ragState = useRag()
+  const [query, setQuery] = useState('')
+  const [scope, setScope] = useState<'all' | 'workspace' | 'chat' | 'memory'>('all')
+  const [searching, setSearching] = useState(false)
+  const [hits, setHits] = useState<RagHit[] | null>(null)
+  const [searchError, setSearchError] = useState('')
+  const [docs, setDocs] = useState<RagDocView[] | null>(null)
+  const [docsOpen, setDocsOpen] = useState(false)
+  const [expanded, setExpanded] = useState('')
+  const badge = (row: { kind: string; docId: string }) =>
+    row.kind === 'workspace'
+      ? t('ragBadgeWorkspace')
+      : row.kind === 'chat'
+        ? t('ragBadgeChat')
+        : row.docId.startsWith('node:')
+          ? t('ragBadgeNode')
+          : t('ragBadgeSaved')
+  const runSearch = () => {
+    const q = query.trim()
+    if (q === '' || searching) {
+      return
+    }
+    setSearching(true)
+    setSearchError('')
+    void searchRag(q, { scope })
+      .then(setHits)
+      .catch((error) =>
+        setSearchError(
+          t('ragSearchFailed', {
+            reason: error instanceof Error ? error.message : String(error),
+          })
+        )
+      )
+      .finally(() => setSearching(false))
+  }
+  const toSaved = (hit: RagHit) => {
+    const item = addSavedMemory(hit.record.text.slice(0, 1800))
+    showToast({ key: item ? 'ragHitSaved' : 'ragHitFailed' })
+  }
+  const toNode = (hit: RagHit) => {
+    const node = addMemoryNode(
+      {
+        title: hit.record.title.slice(0, 60),
+        content: hit.record.text.slice(0, 8000),
+        tags: [badge(hit.record)],
+      },
+      settings.memoryBankDimension,
+      settings.memoryBankTagExpansion
+    )
+    showToast({ key: node ? 'ragHitNodeAdded' : 'ragHitFailed' })
+  }
+  return (
+    <>
+      <div className={styles.addCard}>
+        <input
+          className={styles.input}
+          value={query}
+          placeholder={t('ragSearchPlaceholder')}
+          aria-label={t('ragSearchButton')}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              runSearch()
+            }
+          }}
+        />
+        <div className={styles.scopePills}>
+          {(['all', 'workspace', 'chat', 'memory'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={clsx(styles.scopePill, scope === value && styles.scopePillActive)}
+              onClick={() => setScope(value)}
+            >
+              {t(`ragScope_${value}`)}
+            </button>
+          ))}
+        </div>
+        <div className={styles.addRow}>
+          <Button size="m" variant="primary" disabled={searching || query.trim() === ''} onClick={runSearch}>
+            {searching ? t('ragSearching') : t('ragSearchButton')}
+          </Button>
+          <Button
+            size="m"
+            variant="outlined"
+            onClick={() => {
+              const next = !docsOpen
+              setDocsOpen(next)
+              if (next) {
+                void listDocuments().then(setDocs)
+              }
+            }}
+          >
+            {docsOpen ? t('ragBrowserCollapse') : t('ragBrowserButton')}
+          </Button>
+        </div>
+        <div className={styles.hint}>{t('ragExplorerHint')}</div>
+        {searchError !== '' ? <div className={styles.hint}>{searchError}</div> : null}
+        {hits !== null ? (
+          hits.length === 0 ? (
+            <div className={styles.empty}>{t('ragNoHits')}</div>
+          ) : (
+            <div className={styles.list}>
+              {hits.map((hit) => (
+                <div key={hit.record.id} className={styles.node}>
+                  <div className={styles.nodeHead}>
+                    <span className={styles.chip}>{badge(hit.record)}</span>
+                    <span className={styles.nodeTitle}>{hit.record.title}</span>
+                    <span className={styles.meta}>{Math.round(hit.score * 100)}%</span>
+                    <button type="button" className={styles.link} onClick={() => toSaved(hit)}>
+                      {t('ragHitToSaved')}
+                    </button>
+                    <button type="button" className={styles.link} onClick={() => toNode(hit)}>
+                      {t('ragHitToNode')}
+                    </button>
+                  </div>
+                  <div className={styles.nodeContent}>
+                    {hit.record.text.replace(/\s+/g, ' ').slice(0, 240)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : null}
+      </div>
+      {docsOpen ? (
+        <div className={styles.list}>
+          {docs === null ? (
+            <div className={styles.empty}>{t('ragSearching')}</div>
+          ) : docs.length === 0 ? (
+            <div className={styles.empty}>{t('ragBrowserEmpty')}</div>
+          ) : (
+            docs.map((doc) => (
+              <div key={doc.docId} className={styles.node}>
+                <button
+                  type="button"
+                  className={styles.nodeHead}
+                  onClick={() => setExpanded(expanded === doc.docId ? '' : doc.docId)}
+                >
+                  <span className={styles.chip}>{badge(doc)}</span>
+                  <span className={styles.nodeTitle}>{doc.title}</span>
+                  <span className={styles.meta}>
+                    {t('ragBrowserChunks', { count: doc.chunks.length })} · {doc.backend} ·{' '}
+                    {new Date(doc.updatedAt).toLocaleDateString()}
+                  </span>
+                </button>
+                {expanded === doc.docId
+                  ? doc.chunks.map((chunk) => (
+                      <div key={chunk.index} className={styles.nodeContent}>
+                        <span className={styles.meta}>#{chunk.index + 1}</span>{' '}
+                        {chunk.text.slice(0, 800)}
+                        {chunk.text.length > 800 ? '…' : ''}
+                      </div>
+                    ))
+                  : null}
+              </div>
+            ))
+          )}
+          <div className={styles.hint}>
+            {t('ragStatusChunks')}: {ragState.chunkCount}
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
 }
 
 /** 标签归一化：与 memoryBank 里连边用的口径一致，全角 / 大小写 / 空白差异都视为同一个标签 */
@@ -1021,6 +1201,8 @@ export const MemorySettings = () => {
       {ragState.lastError !== '' ? (
         <div className={styles.hint}>{t('ragError')}: {ragState.lastError}</div>
       ) : null}
+      {/* 语义检索 + 索引浏览器 + 命中回写记忆（2.7.67 RAG×记忆耦合） */}
+      {settings.ragEnabled ? <RagExplorer /> : null}
 
       <div className={styles.groupTitle}>{t('memoryGraphTitle')}</div>
       {nodes.length > 0 ? (

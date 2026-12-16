@@ -2232,10 +2232,11 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **目标**：真正的本地语义记忆，不是关键词匹配。模型要能主动检索「我的工作区」与「之前的对话」，且不上传任何内容、APK 里也要可用。
 - **嵌入后端链**（`src/services/rag/embeddings.ts`）：优先 WebLLM 的 `snowflake-arctic-embed-s`（384 维，显存 ~240MB，首次按需下载、之后走 Cache Storage；跑在**独立 Worker**，不 reload 聊天引擎的模型）；无 WebGPU（Android WebView、旧 Safari）或加载失败时自动回落**确定性哈希 embedding**（CJK 双字 + 拉丁词特征 → FNV 签名投影 → L2 归一，256 维，零下载零联网）。后端标识随块入库，混库检索各查各的组。
 - **索引**（`src/services/rag/`）：工作区文本文件与历史会话（每会话最近 160 轮，跳过归档）按行聚合成 ~400 字符块、相邻块整行重叠；向量 int8 量化 base64 存 IndexedDB（无 IDB 环境自动切内存表），总量 8000 块封顶、超出按最旧淘汰；重建用「文档签名」（文件集合 + updatedAt + 索引范围开关）做增量，未变化的文档一个块都不重嵌。
-- **工具**：`semantic_search`（scope = all/workspace/chat，top_k 可覆盖设置值）注册进 Agent 工具表，受 RAG 总开关与浏览器工具主开关双重门控；结果行标注来源（工作区路径 / 会话标题）与后端，命中限流同文档不刷屏。
+- **工具**：`semantic_search`（scope = all/workspace/chat/memory，top_k 可覆盖设置值）注册进 Agent 工具表，受 RAG 总开关与浏览器工具主开关双重门控；结果行标注来源（工作区路径 / 会话标题 / 记忆）与后端，命中限流同文档不刷屏。
 - **设置**：设置 → 记忆 → 「本地语义检索（RAG）」：工具开关、WebGPU 模型开关（环境不支持时文案直接说明会走哈希端）、历史聊天索引开关、默认返回条数、立即构建 / 清空索引与状态行（语义 / 哈希块数、文档数、上次构建时间）。
+- **记忆耦合（同版本追加）**：启用的长期记忆条目与网状记忆节点也进索引（`mem:<id>` / `node:<id>`，kind=memory），文档签名同步纳入——记忆一改，下次检索自动增量重建。设置 → 记忆 新增「语义检索」面板：查询 + 四范围（全部 / 工作区 / 聊天 / 记忆），命中带来源徽标 / 相似度 / 片段，每条可一键「存为长期记忆」或「生成网状节点」（按当前向量维度与标签连边设置），形成检索 → 生成 → 再检索闭环；「浏览索引文档」按文档展开全部块原文、块数与后端。边界：每轮记忆注入的热路径不接语义模型（同步调用 + 首查下载不可接受），耦合只走索引侧与用户确认后的写回；savedMemory 本就自动同步图节点，索引里两条通道并存属既有行为。
 - **边界**：arctic-embed 以英文训练为主，中文语义质量弱于专用 bge 系列，但对「找之前聊过 / 工作区哪个文件提过」已显著好于哈希端；APK 的 WebView 没有 WebGPU，索引全走哈希端。聊天索引在打开设置里的构建按钮或模型首次调用 `semantic_search` 时按需建立，不做后台常驻。
-- **验证**：`tests/rag-local.test.mjs` 14 项——分块 / 重叠 / 超长硬切、哈希向量确定性与区分度、int8 往返误差 ≤1/127、topK 排序与阈值、端到端（建索引 → 检索命中最相关文档 → 增量不重建 → 删文件清孤儿块 → 清空）、聊天组索引、工具门控。
+- **验证**：`tests/rag-local.test.mjs` 14 项——分块 / 重叠 / 超长硬切、哈希向量确定性与区分度、int8 往返误差 ≤1/127、topK 排序与阈值、端到端（建索引 → 检索命中最相关文档 → 增量不重建 → 删文件清孤儿块 → 清空）、聊天组索引、工具门控；`tests/rag-memory.test.mjs` 4 项——记忆双库入索引与范围隔离、签名随记忆变化触发增量、listDocuments 聚合、工具/UI/三语接线；浏览器实测检索面板命中长期记忆与网状节点、一键生成节点落库、索引浏览器可见分块原文。
 
 ## 3.125 首屏包体按需加载 (2.7.67)
 
@@ -2244,7 +2245,7 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **验证**：`pnpm build` 后比对 `dist/static/js/main.*.js` 字节数与 `index.html` 首屏 script 清单（仅 main 一个 JS）；打开文档 / 酒馆 / 设置时对应 async chunk 才出现在网络面板。
   懒加载兜底为统一的 `ViewLoader`（消息流同款扫光竖条 +「正在加载界面」），不再空白。
 
-Android: `deepseek-unrestricted-2.7.67.apk` · versionCode 337 · 140.0 MiB · SHA-256 `3c7956bbb50912ffa9b102a27c8e03a2ad84fa3ea24f6be9de9bab5eb072620c`
+Android: `deepseek-unrestricted-2.7.67.apk` · versionCode 337 · 140.0 MiB · SHA-256 `15eb1ad35808e5329f8d6c001434e69d92da83ebbd23dfcfb849fe9936abc1d0`
 
 Android: `deepseek-unrestricted-2.7.66.apk` · versionCode 336 · 140.0 MiB · SHA-256 `008db8ba6d93a17fe7d53f0c999b0c3404dd14ddf1945e575c956052faa8ae21`
 

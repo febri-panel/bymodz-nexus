@@ -9,7 +9,8 @@ export type RagChunkRecord = {
   id: string
   /** 'wsp:<相对路径>' | 'chat:<sessionId>' */
   docId: string
-  kind: 'workspace' | 'chat'
+  /** memory = 长期记忆条目与网状节点（2.7.67 耦合）；docId 前缀 mem:/node: 区分 */
+  kind: 'workspace' | 'chat' | 'memory'
   /** 文件路径或会话标题，检索结果展示用 */
   title: string
   /** 源文档的 updatedAt，增量重建的比对依据 */

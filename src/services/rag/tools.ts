@@ -19,14 +19,19 @@ const semanticSearchTool: AgentTool = {
   summaryEn: 'Search local workspace files and past chats by meaning.',
   description:
     '在本地语义索引里检索内容，不经过任何远端服务。scope=workspace 检索虚拟工作区文件，' +
-    'scope=chat 检索历史聊天记录（含本会话之外的所有会话），scope=all 两者都查。' +
+    'scope=chat 检索历史聊天记录（含本会话之外的所有会话），scope=memory 检索长期记忆与网状记忆节点，' +
+    'scope=all 三者都查。' +
     '当需要「之前聊过什么」「工作区里哪个文件提到 X」时调用它，而不是盲目猜测或让用户复述。' +
     '首次调用会自动建立索引，可能稍慢；结果为本地向量匹配的片段。',
   inputSchema: {
     type: 'object',
     properties: {
       query: { type: 'string', description: '检索内容，自然语言或关键词皆可' },
-      scope: { type: 'string', enum: ['all', 'workspace', 'chat'], description: '检索范围，默认 all' },
+      scope: {
+        type: 'string',
+        enum: ['all', 'workspace', 'chat', 'memory'],
+        description: '检索范围，默认 all；memory = 长期记忆与网状记忆节点',
+      },
       top_k: { type: 'number', description: '返回条数，默认取设置值，上限 20' },
     },
     required: ['query'],
@@ -42,7 +47,8 @@ const semanticSearchTool: AgentTool = {
       return fail('query 不能为空。')
     }
     const scopeRaw = str(input, 'scope', 'all')
-    const scope = scopeRaw === 'workspace' || scopeRaw === 'chat' ? scopeRaw : 'all'
+    const scope =
+      scopeRaw === 'workspace' || scopeRaw === 'chat' || scopeRaw === 'memory' ? scopeRaw : 'all'
     const topK = Math.min(20, Math.max(1, (input.top_k as number) || useSettings.getState().ragTopK))
     const progress = (done: number, total: number) => {
       if (total > 0) {
@@ -64,7 +70,11 @@ const semanticSearchTool: AgentTool = {
         const tag =
           hit.record.kind === 'workspace'
             ? `工作区 ${hit.record.title}`
-            : `聊天《${hit.record.title}》`
+            : hit.record.kind === 'memory'
+              ? hit.record.docId.startsWith('node:')
+                ? `网状节点《${hit.record.title}》`
+                : `长期记忆「${hit.record.title}」`
+              : `聊天《${hit.record.title}》`
         const snippet = hit.record.text.replace(/\s+/g, ' ').slice(0, RAG_LIMITS.SNIPPET)
         return `- [${tag} · 块${hit.record.chunkIndex + 1} · ${hit.record.backend} 相似度 ${hit.score.toFixed(3)}] ${snippet}`
       })

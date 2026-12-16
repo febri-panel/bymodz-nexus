@@ -17,6 +17,8 @@ globalThis.localStorage = {
 }
 globalThis.window = globalThis
 globalThis.window.location = { origin: 'https://chat-unrestricted.fur0.com', pathname: '/' }
+// rag/index 耦合记忆双库后经 savedMemory 摸到 api/transport 的构建期常量（api-key-storage 同款）
+globalThis.__API_ORIGIN__ = 'https://api.deepseek.com'
 
 const src = new URL('../src/', import.meta.url)
 // chat/db.ts 依赖 IndexedDB：node 里换内存替身（history-tavern-export.test.mjs 同款思路），

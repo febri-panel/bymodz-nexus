@@ -9,6 +9,8 @@ import type { Scored } from './vectors.js'
 import { listWorkspaceFiles, isTextFile } from '../workspace/store.js'
 import { loadAllSessions, loadSessionSummaries } from '../chat/db.js'
 import { getVisibleMessages } from '../chat/branches.js'
+import { useSavedMemories } from '../chat/savedMemory.js'
+import { useMemoryBank } from '../chat/memoryBank.js'
 import { useSettings } from '../settings.js'
 
 /**
@@ -39,7 +41,8 @@ export const RAG_LIMITS = {
 
 export type RagDoc = {
   id: string
-  kind: 'workspace' | 'chat'
+  /** memory = 长期记忆条目（mem:）与网状节点（node:）——2.7.67 RAG×记忆耦合 */
+  kind: 'workspace' | 'chat' | 'memory'
   title: string
   updatedAt: number
   text: string
@@ -103,6 +106,43 @@ export const ragRefreshStats = async (): Promise<void> => {
 
 // ---------- 文档收集 ----------
 
+/**
+ * 记忆双库并入语义索引（2.7.67 耦合需求）：
+ * - 长期记忆（savedMemory，仅启用条目）→ docId `mem:<id>`；
+ * - 网状记忆节点（memoryBank）→ docId `node:<id>`，标题取节点标题。
+ * 每条目/节点通常 1 块，天然是语义检索与「检索→回生成」闭环的单元。
+ * 只读它们的 zustand 状态，不回写——耦合方向永远是 记忆→索引 + 索引结果→用户确认后新建记忆。
+ */
+function collectMemoryDocs(): RagDoc[] {
+  const docs: RagDoc[] = []
+  for (const item of useSavedMemories.getState().items) {
+    if (!item.enabled || item.content.trim() === '') {
+      continue
+    }
+    docs.push({
+      id: `mem:${item.id}`,
+      kind: 'memory',
+      title: item.content.replace(/\s+/g, ' ').slice(0, 40),
+      updatedAt: item.updatedAt,
+      text: item.content,
+    })
+  }
+  for (const node of useMemoryBank.getState().nodes) {
+    const text = `${node.title ? `${node.title}\n` : ''}${node.content}`.trim()
+    if (text === '') {
+      continue
+    }
+    docs.push({
+      id: `node:${node.id}`,
+      kind: 'memory',
+      title: node.title || node.content.replace(/\s+/g, ' ').slice(0, 40),
+      updatedAt: node.updatedAt,
+      text,
+    })
+  }
+  return docs
+}
+
 /** 助手消息取正文块（思考块不进索引：那是过程噪声，检索要的是落库回答） */
 function assistantText(message: { role: string; blocks?: readonly unknown[] }): string {
   if (message.role !== 'assistant') {
@@ -163,6 +203,7 @@ export async function collectDocs(): Promise<RagDoc[]> {
       })
     }
   }
+  docs.push(...collectMemoryDocs())
   return docs
 }
 
@@ -180,6 +221,20 @@ export async function computeSignature(): Promise<string> {
     .map((file) => `wsp:${file.path}@${file.updatedAt}`)
     .sort()
   parts.push(...files)
+  // 记忆双库进签名（2.7.67 耦合）：条目/节点增删改都会让检索自动增量重建
+  parts.push(
+    ...useSavedMemories
+      .getState()
+      .items.filter((item) => item.enabled)
+      .map((item) => `mem:${item.id}@${item.updatedAt}`)
+      .sort()
+  )
+  parts.push(
+    ...useMemoryBank
+      .getState()
+      .nodes.map((node) => `node:${node.id}@${node.updatedAt}`)
+      .sort()
+  )
   if (useSettings.getState().ragIndexChats) {
     try {
       const sessions = await loadSessionSummaries()
@@ -328,7 +383,7 @@ export async function clearRagIndex(): Promise<void> {
 // ---------- 检索 ----------
 
 export type SearchOptions = {
-  scope?: 'all' | 'workspace' | 'chat'
+  scope?: 'all' | 'workspace' | 'chat' | 'memory'
   topK?: number
   minScore?: number
   onProgress?: (done: number, total: number, label: string) => void
@@ -352,9 +407,15 @@ export async function searchRag(query: string, options: SearchOptions = {}): Pro
     rows = await ragAll()
   }
   const scope = options.scope ?? 'all'
-  rows = rows.filter((row) =>
-    scope === 'all' ? true : scope === 'workspace' ? row.kind === 'workspace' : row.kind === 'chat'
-  )
+  rows = rows.filter((row) => {
+    if (scope === 'all') {
+      return true
+    }
+    if (scope === 'workspace' || scope === 'chat') {
+      return row.kind === scope
+    }
+    return row.kind === 'memory'
+  })
   const topN = options.topK ?? useSettings.getState().ragTopK
   const minScore = options.minScore ?? 0.08
   const hits: RagHit[] = []
@@ -443,6 +504,39 @@ function keywordFallback(rows: readonly RagChunkRecord[], q: string, k: number):
     }
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, k)
+}
+
+/**
+ * 索引浏览器数据源（2.7.67 耦合需求「用户可直接查看」）：按文档聚合块，
+ * 标题/来源/块数/后端一览；chunks 带正文供展开细看。
+ */
+export type RagDocView = {
+  docId: string
+  kind: RagChunkRecord['kind']
+  title: string
+  updatedAt: number
+  backend: string
+  chunks: { index: number; text: string }[]
+}
+
+export async function listDocuments(): Promise<RagDocView[]> {
+  const rows = await ragAll()
+  const byDoc = new Map<string, RagDocView>()
+  for (const row of rows) {
+    const doc = byDoc.get(row.docId) ?? {
+      docId: row.docId,
+      kind: row.kind,
+      title: row.title,
+      updatedAt: row.docUpdatedAt,
+      backend: row.backend,
+      chunks: [],
+    }
+    doc.chunks.push({ index: row.chunkIndex, text: row.text })
+    byDoc.set(row.docId, doc)
+  }
+  return [...byDoc.values()]
+    .map((doc) => ({ ...doc, chunks: doc.chunks.sort((a, b) => a.index - b.index) }))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 /** 语义端维度常量透出，设置页提示文案用 */

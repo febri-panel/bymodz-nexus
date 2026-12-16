@@ -746,6 +746,10 @@ const zh: DocsDoc = {
           text: '本地语义检索（RAG，2.7.67）：模型多一个 semantic_search 工具，能按语义检索「我的工作区」与「之前的对话」——不是关键词匹配。嵌入优先用 WebGPU 跑 snowflake-arctic-embed-s 本地模型（首次按需下载权重，独立 Worker 加载，不挤占聊天模型的显存）；没有 WebGPU（安卓 APK、旧浏览器）自动回落确定性哈希向量，零下载、依然全程本机。索引把工作区文本文件与历史会话（每会话最近 160 轮）切成 ~400 字符块，int8 量化存 IndexedDB，按「文档签名」增量重建，上限 8000 块。',
         },
         {
+          type: 'p',
+          text: 'RAG × 记忆耦合（2.7.67）：启用的长期记忆与网状记忆节点也在索引里。设置 → 记忆 的「语义检索」面板支持按 全部 / 工作区 / 聊天 / 记忆 四个范围查询，命中带来源徽标与相似度；每条命中可一键「存为长期记忆」或「生成网状节点」，新记忆随即进入下一次检索——检索、生成、再检索闭环。「浏览索引文档」可展开每个文档的分块原文、块数与所用后端。每轮自动注入的热路径不依赖语义模型，耦合只发生在索引侧与用户确认后的写回。',
+        },
+        {
           type: 'table',
           head: ['设置（记忆页底部）', '用途'],
           rows: [
@@ -2002,6 +2006,10 @@ const en: DocsDoc = {
         {
           type: 'p',
           text: 'Local semantic search (RAG, 2.7.67): the model gains a semantic_search tool that meaning-searches “my workspace” and “previous chats” — real retrieval, not keyword matching. Embeddings prefer snowflake-arctic-embed-s running on WebGPU (weights downloaded on first use, loaded in a dedicated worker so the chat model keeps its VRAM); without WebGPU (Android APK, older browsers) they fall back to a deterministic hash vector — zero downloads, still fully on-device. The index chunks workspace text files and past chats (last 160 rounds each) into ~400-char blocks, stores int8-quantized vectors in IndexedDB, rebuilds incrementally via a document signature and caps at 8000 chunks.',
+        },
+        {
+          type: 'p',
+          text: 'RAG × memory coupling (2.7.67): enabled saved memories and graph nodes live in the index too. The “Semantic search” panel under Settings → Memory queries across all / workspace / chats / memory, with source badges and similarity on every hit; each hit can be saved as a long-term memory or turned into a graph node, and new memories join the next search automatically — search, generate, search again. “Browse indexed documents” expands every document into its chunk texts, counts and backends. The per-turn injection hot path never depends on the semantic model: coupling runs through the index and user-confirmed writes only.',
         },
         {
           type: 'table',
