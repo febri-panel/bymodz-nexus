@@ -10,6 +10,10 @@ export const jsonSettings = {
   composerButtons: 'chat-demo:composer-buttons',
   stmModules: 'chat-demo:stm-modules',
   crossChatMemorySessionIds: 'chat-demo:cross-chat-memory-session-ids',
+  asrChannel: 'chat-demo:asr-channel',
+  ttsChannel: 'chat-demo:tts-channel',
+  imageGenChannel: 'chat-demo:image-gen-channel',
+  webSearchChannel: 'chat-demo:web-search-channel',
 } as const
 
 export const jsonSettingKeys: ReadonlySet<string> = new Set(Object.values(jsonSettings))

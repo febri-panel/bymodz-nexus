@@ -134,6 +134,15 @@
 | Memory            | WebGPU embedding model               | on (hash backend without WebGPU) | `chat-demo:rag-semantic`             | Unaffected                      |
 | Memory            | Index past chats                     | on                           | `chat-demo:rag-index-chats`                | Unaffected                      |
 | Memory            | Default result count                 | 5                            | `chat-demo:rag-top-k`                      | Unaffected                      |
+| Model             | ASR channel                          | `inherit`                    | `chat-demo:asr-channel`                    | Unaffected                      |
+| Model             | TTS channel                          | `inherit`                    | `chat-demo:tts-channel`                    | Unaffected                      |
+| Model             | Image-generation channel             | off                          | `chat-demo:image-gen-channel`              | Unaffected                      |
+| Model             | Web-search channel                   | `inherit`                    | `chat-demo:web-search-channel`             | Unaffected                      |
+| General           | Voice call enabled                   | on                           | `chat-demo:voice-call-enabled`             | Unaffected                      |
+| General           | Call-background prompt               | empty                        | `chat-demo:voice-system-prompt`            | Unaffected                      |
+| General           | Auto-send on pause                   | on                           | `chat-demo:voice-auto-send`                | Unaffected                      |
+| General           | Barge-in interruption                | on                           | `chat-demo:voice-barge-in`                 | Unaffected                      |
+| General           | Silence threshold (ms)               | 900                          | `chat-demo:voice-silence-ms`               | Unaffected                      |
 | Browser tools     | Enable browser tools                 | Off                          | `chat-demo:agent-tools-enabled`            | Unaffected                      |
 | Browser tools     | Per-tool switches                    | All on (with master)         | `chat-demo:agent-tool-flags`               | Unaffected                      |
 | Browser tools     | Injection tool config                | name `emit_answer`, argument `content`, forced `tool_choice` on | `chat-demo:custom-injection` | Unaffected |

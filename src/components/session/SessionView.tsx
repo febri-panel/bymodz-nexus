@@ -16,6 +16,7 @@ import { rolePersonaId } from '../../services/chat/tavernTurn.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
 import { BASIC_ROLE_ID, getRole, useRoles } from '../../services/companion.js'
 import { useSettings } from '../../services/settings.js'
+import { startVoiceCall } from '../../services/speech/voiceCall.js'
 import {
   buildSharePayload,
   encodeSharePayload,
@@ -45,6 +46,7 @@ import { useBackHandler } from '../../services/nativeBack.js'
 import { copyText } from '../../utils/clipboard.js'
 import { createId } from '../../utils/id.js'
 import { Button } from '../base/Button.js'
+import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
 import { IconShareOutline16, IconTavernOutline16 } from '../base/icons.js'
 import { TAVERN_LIMITS } from '../../services/tavern/types.js'
@@ -91,6 +93,7 @@ const TavernSessionBar = ({
   const t = useTranslate()
   const books = useTavern((state) => state.books)
   const cards = useTavern((state) => state.cards)
+  const voiceCallEnabled = useSettings((state) => state.voiceCallEnabled)
   const [introOpen, setIntroOpen] = useState(false)
   const [booksOpen, setBooksOpen] = useState(false)
   const [draft, setDraft] = useState(session.tavern?.groupIntro ?? '')
@@ -222,6 +225,21 @@ const TavernSessionBar = ({
         >
           {t('tavernEntry')}
         </button>
+        {/* 语音通话 × 酒馆（2.7.68 深度耦合）：酒馆会话直接开聊——每轮照常经
+            planTavernTurn 组装（角色卡/世界书/宏全生效），再叠加通话背景提示词 */}
+        {voiceCallEnabled ? (
+          <button
+            type="button"
+            className={styles.promptNoticeAction}
+            onClick={() => {
+              if (ensureApiKey()) {
+                startVoiceCall(session.id)
+              }
+            }}
+          >
+            {t('voiceCallStart')}
+          </button>
+        ) : null}
       </div>
       {isGroup && introOpen ? (
         <div className={styles.compressPanel}>

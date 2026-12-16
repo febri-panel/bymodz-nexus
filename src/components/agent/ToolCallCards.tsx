@@ -27,6 +27,20 @@ const STATUS_LABEL: Record<ChatToolCall['status'], TranslationKey> = {
 const DownloadButton = ({ artifact }: { artifact: ToolArtifact }) => {
   const t = useTranslate()
   const download = () => {
+    // 生图产物（2.7.68）：text 是 dataURL，还原成真实二进制再下载
+    if (artifact.text.startsWith('data:')) {
+      void fetch(artifact.text)
+        .then((response) => response.blob())
+        .then((blob) => {
+          const url = URL.createObjectURL(blob)
+          const link = document.createElement('a')
+          link.href = url
+          link.download = artifact.name
+          link.click()
+          setTimeout(() => URL.revokeObjectURL(url), 10_000)
+        })
+      return
+    }
     const blob = new Blob([artifact.text], { type: artifact.mime })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -46,6 +60,21 @@ const DownloadButton = ({ artifact }: { artifact: ToolArtifact }) => {
 const ArtifactCard = ({ artifact }: { artifact: ToolArtifact }) => {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  // 图片产物（生图工具，2.7.68）：直接内联渲染，不套文本预览
+  if (artifact.kind === 'file' && artifact.mime.startsWith('image/') && artifact.text.startsWith('data:')) {
+    return (
+      <div className={styles.artifact}>
+        <div className={styles.artifactHead}>
+          <span className={styles.artifactName} title={artifact.name}>
+            {artifact.name}
+          </span>
+          <span className={styles.artifactSize}>{artifact.size} B</span>
+          <DownloadButton artifact={artifact} />
+        </div>
+        <img className={styles.artifactImage} src={artifact.text} alt={artifact.name} loading="lazy" />
+      </div>
+    )
+  }
   if (artifact.kind === 'widget') {
     return (
       <div className={styles.widget}>

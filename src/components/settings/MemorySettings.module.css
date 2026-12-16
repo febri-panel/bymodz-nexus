@@ -231,6 +231,9 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  /* 2.7.68 反馈1：窄屏（APK / 手机浏览器）按钮文案较长，允许换行避免被吞 */
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
 
 .empty {

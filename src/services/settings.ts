@@ -95,6 +95,26 @@ type Settings = {
   themePreference: ThemePreference
   location: UserLocation | null
   ttsVoice: TtsVoice
+  /**
+   * 服务通道（2.7.68 移植自 DeepChat）：子能力可脱离主 DeepSeek 服务，指向任意 OpenAI 兼容端点。
+   * inherit = 跟随主服务（默认，行为与旧版完全一致）；custom = 独立 baseUrl/apiKey/model。
+   */
+  asrChannel: ServiceChannelConfig
+  ttsChannel: TtsChannelConfig
+  imageGenChannel: ImageGenChannelConfig
+  webSearchChannel: WebSearchChannelConfig
+  /** 生图开关：开启且通道就绪时，输入栏出现「生图」模式，发送走图片生成而非对话 */
+  imageGen: boolean
+  /** 语音通话（2.7.68）：设置总开关，关闭后输入栏与酒馆横幅都不出现通话入口 */
+  voiceCallEnabled: boolean
+  /** 通话系统提示词（自定义语言提示，对齐 dsh-Go「通话背景」）：追加在会话 system 之后 */
+  voiceSystemPrompt: string
+  /** 说完自动发送：静音达到阈值直接提交识别文本（关=必须手动「立即发送」） */
+  voiceAutoSend: boolean
+  /** 插话打断（对齐 dsh-Go）：模型说话期间检测到人声即停播并开始新一轮收音 */
+  voiceBargeIn: boolean
+  /** 停顿多久算说完（毫秒，对齐 dsh-Go「停顿多久算说完」） */
+  voiceSilenceMs: number
   thinking: boolean
   /** 随对话更新的标题：根据对话中所有用户消息生成并在主要任务变化时更新 */
   conversationFollowingTitles: boolean
@@ -400,6 +420,16 @@ const KEYS = {
   locale: 'chat-demo:locale',
   themePreference: 'chat-demo:theme-preference',
   ttsVoice: 'chat-demo:tts-voice',
+  asrChannel: 'chat-demo:asr-channel',
+  ttsChannel: 'chat-demo:tts-channel',
+  imageGenChannel: 'chat-demo:image-gen-channel',
+  webSearchChannel: 'chat-demo:web-search-channel',
+  imageGen: 'chat-demo:image-gen',
+  voiceCallEnabled: 'chat-demo:voice-call-enabled',
+  voiceSystemPrompt: 'chat-demo:voice-system-prompt',
+  voiceAutoSend: 'chat-demo:voice-auto-send',
+  voiceBargeIn: 'chat-demo:voice-barge-in',
+  voiceSilenceMs: 'chat-demo:voice-silence-ms',
   thinking: 'chat-demo:thinking',
   conversationFollowingTitles: 'chat-demo:conversation-following-titles',
   thinkingAutoCollapse: 'chat-demo:thinking-auto-collapse',
@@ -620,6 +650,171 @@ const initialThemePreference = (): ThemePreference => {
 
 /** 未保存过时使用服务端默认音色 stella（海星） */
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
+
+/**
+ * 服务通道（2.7.68 移植自 DeepChat）：子能力（ASR/TTS/生图/联网搜索）默认 inherit 跟随主服务，
+ * custom 时指向任意 OpenAI 兼容端点。坏 JSON / 缺字段整段回空通道（inherit），绝不半吊子生效。
+ */
+export type ServiceChannelMode = 'inherit' | 'custom'
+export type ImageGenProtocol = 'auto' | 'images' | 'responses'
+
+export type ServiceChannelConfig = {
+  mode: ServiceChannelMode
+  baseUrl: string
+  apiKey: string
+  model: string
+}
+
+export type TtsChannelConfig = ServiceChannelConfig & {
+  /** OpenAI 兼容 /audio/speech 的 voice 字段；inherit 模式下忽略（走 DeepSeek 音色） */
+  voice: string
+}
+
+export type ImageGenChannelConfig = {
+  enabled: boolean
+  /** auto：先 /images/generations，404/不支持时回退 /responses */
+  protocol: ImageGenProtocol
+  baseUrl: string
+  apiKey: string
+  model: string
+  size: string
+  customHeaders: string
+  /** 生图前是否需要确认（写操作风险门） */
+  requireConfirm: boolean
+}
+
+export type WebSearchChannelConfig = {
+  mode: ServiceChannelMode
+  /** 搜索 API 完整 endpoint；custom 时原生 Anthropic 协议下注册 web_search 工具 */
+  endpoint: string
+  method: 'POST' | 'GET'
+  apiKey: string
+  /** GET 查询串里的参数名，默认 query */
+  queryParam: string
+  maxResults: number
+  customHeaders: string
+}
+
+export const EMPTY_SERVICE_CHANNEL: ServiceChannelConfig = {
+  mode: 'inherit',
+  baseUrl: '',
+  apiKey: '',
+  model: '',
+}
+
+export const EMPTY_TTS_CHANNEL: TtsChannelConfig = { ...EMPTY_SERVICE_CHANNEL, voice: 'alloy' }
+
+export const DEFAULT_IMAGE_GEN_CHANNEL: ImageGenChannelConfig = {
+  enabled: false,
+  protocol: 'auto',
+  baseUrl: '',
+  apiKey: '',
+  model: '',
+  size: 'auto',
+  customHeaders: '',
+  requireConfirm: true,
+}
+
+export const DEFAULT_WEB_SEARCH_CHANNEL: WebSearchChannelConfig = {
+  mode: 'inherit',
+  endpoint: '',
+  method: 'POST',
+  apiKey: '',
+  queryParam: 'query',
+  maxResults: 5,
+  customHeaders: '',
+}
+
+const strOf = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+const normalizeServiceChannel = (raw: unknown): ServiceChannelConfig => {
+  if (typeof raw !== 'object' || raw === null) {
+    return { ...EMPTY_SERVICE_CHANNEL }
+  }
+  const obj = raw as Record<string, unknown>
+  return {
+    mode: obj.mode === 'custom' ? 'custom' : 'inherit',
+    baseUrl: strOf(obj.baseUrl),
+    apiKey: strOf(obj.apiKey),
+    model: strOf(obj.model),
+  }
+}
+
+const normalizeTtsChannel = (raw: unknown): TtsChannelConfig => ({
+  ...normalizeServiceChannel(raw),
+  voice: strOf((raw as Record<string, unknown> | null)?.voice) || 'alloy',
+})
+
+const normalizeImageGenChannel = (raw: unknown): ImageGenChannelConfig => {
+  if (typeof raw !== 'object' || raw === null) {
+    return { ...DEFAULT_IMAGE_GEN_CHANNEL }
+  }
+  const obj = raw as Record<string, unknown>
+  return {
+    enabled: obj.enabled === true,
+    protocol: obj.protocol === 'responses' || obj.protocol === 'images' ? obj.protocol : 'auto',
+    baseUrl: strOf(obj.baseUrl),
+    apiKey: strOf(obj.apiKey),
+    model: strOf(obj.model),
+    size: strOf(obj.size) || 'auto',
+    customHeaders: strOf(obj.customHeaders),
+    requireConfirm: obj.requireConfirm !== false,
+  }
+}
+
+const normalizeWebSearchChannel = (raw: unknown): WebSearchChannelConfig => {
+  if (typeof raw !== 'object' || raw === null) {
+    return { ...DEFAULT_WEB_SEARCH_CHANNEL }
+  }
+  const obj = raw as Record<string, unknown>
+  const maxRaw =
+    typeof obj.maxResults === 'number' && Number.isFinite(obj.maxResults) ? obj.maxResults : 5
+  return {
+    mode: obj.mode === 'custom' ? 'custom' : 'inherit',
+    endpoint: strOf(obj.endpoint),
+    method: obj.method === 'GET' ? 'GET' : 'POST',
+    apiKey: strOf(obj.apiKey),
+    queryParam: strOf(obj.queryParam).trim() || 'query',
+    maxResults: Math.min(20, Math.max(1, Math.round(maxRaw))),
+    customHeaders: strOf(obj.customHeaders),
+  }
+}
+
+const initialServiceChannel = (key: string): ServiceChannelConfig => {
+  try {
+    const raw = read(key)
+    return raw ? normalizeServiceChannel(JSON.parse(raw)) : { ...EMPTY_SERVICE_CHANNEL }
+  } catch {
+    return { ...EMPTY_SERVICE_CHANNEL }
+  }
+}
+
+const initialTtsChannel = (): TtsChannelConfig => {
+  try {
+    const raw = read(KEYS.ttsChannel)
+    return raw ? normalizeTtsChannel(JSON.parse(raw)) : { ...EMPTY_TTS_CHANNEL }
+  } catch {
+    return { ...EMPTY_TTS_CHANNEL }
+  }
+}
+
+const initialImageGenChannel = (): ImageGenChannelConfig => {
+  try {
+    const raw = read(KEYS.imageGenChannel)
+    return raw ? normalizeImageGenChannel(JSON.parse(raw)) : { ...DEFAULT_IMAGE_GEN_CHANNEL }
+  } catch {
+    return { ...DEFAULT_IMAGE_GEN_CHANNEL }
+  }
+}
+
+const initialWebSearchChannel = (): WebSearchChannelConfig => {
+  try {
+    const raw = read(KEYS.webSearchChannel)
+    return raw ? normalizeWebSearchChannel(JSON.parse(raw)) : { ...DEFAULT_WEB_SEARCH_CHANNEL }
+  } catch {
+    return { ...DEFAULT_WEB_SEARCH_CHANNEL }
+  }
+}
 
 /** 思考强度档位：0 关闭，1-4 由弱到强 */
 export const EFFORT_LEVELS = 4
@@ -921,6 +1116,16 @@ export const useSettings = create<Settings>(() => ({
   location: initialLocation(),
   themePreference: initialThemePreference(),
   ttsVoice: initialTtsVoice(),
+  asrChannel: initialServiceChannel(KEYS.asrChannel),
+  ttsChannel: initialTtsChannel(),
+  imageGenChannel: initialImageGenChannel(),
+  webSearchChannel: initialWebSearchChannel(),
+  imageGen: read(KEYS.imageGen) === 'true',
+  voiceCallEnabled: read(KEYS.voiceCallEnabled) !== 'false',
+  voiceSystemPrompt: read(KEYS.voiceSystemPrompt) ?? '',
+  voiceAutoSend: read(KEYS.voiceAutoSend) !== 'false',
+  voiceBargeIn: read(KEYS.voiceBargeIn) !== 'false',
+  voiceSilenceMs: initialNumber(KEYS.voiceSilenceMs, 900, 400, 4000),
   thinking: initialReasoningEffort() > 0,
   conversationFollowingTitles: read(KEYS.conversationFollowingTitles) === 'true',
   thinkingAutoCollapse: read(KEYS.thinkingAutoCollapse) === 'true',
@@ -1128,6 +1333,69 @@ export const setThemePreference = (themePreference: ThemePreference) => {
 export const setTtsVoice = (ttsVoice: TtsVoice) => {
   write(KEYS.ttsVoice, ttsVoice)
   useSettings.setState({ ttsVoice })
+}
+
+/** 服务通道与语音通话设置（2.7.68）：setter 模式对齐既有键，通道 JSON 序列化落盘 */
+export const setAsrChannel = (asrChannel: ServiceChannelConfig) => {
+  const next = normalizeServiceChannel(asrChannel)
+  write(KEYS.asrChannel, JSON.stringify(next))
+  useSettings.setState({ asrChannel: next })
+}
+
+export const setTtsChannel = (ttsChannel: TtsChannelConfig) => {
+  const next = normalizeTtsChannel(ttsChannel)
+  write(KEYS.ttsChannel, JSON.stringify(next))
+  useSettings.setState({ ttsChannel: next })
+}
+
+export const setImageGenChannel = (imageGenChannel: ImageGenChannelConfig) => {
+  const next = normalizeImageGenChannel(imageGenChannel)
+  write(KEYS.imageGenChannel, JSON.stringify(next))
+  useSettings.setState({ imageGenChannel: next })
+}
+
+export const setWebSearchChannel = (webSearchChannel: WebSearchChannelConfig) => {
+  const next = normalizeWebSearchChannel(webSearchChannel)
+  write(KEYS.webSearchChannel, JSON.stringify(next))
+  useSettings.setState({ webSearchChannel: next })
+}
+
+export const setImageGen = (imageGen: boolean) => {
+  write(KEYS.imageGen, String(imageGen))
+  useSettings.setState({ imageGen })
+}
+
+export const setVoiceCallEnabled = (voiceCallEnabled: boolean) => {
+  write(KEYS.voiceCallEnabled, String(voiceCallEnabled))
+  useSettings.setState({ voiceCallEnabled })
+  if (!voiceCallEnabled) {
+    // 关掉总开关时立刻挂断进行中的通话（动态 import 防环：voiceCall 依赖 settings）
+    void import('./speech/voiceCall.js')
+      .then((m) => m.endVoiceCall())
+      .catch(() => {})
+  }
+}
+
+export const setVoiceSystemPrompt = (voiceSystemPrompt: string) => {
+  const next = voiceSystemPrompt.slice(0, 4000)
+  write(KEYS.voiceSystemPrompt, next)
+  useSettings.setState({ voiceSystemPrompt: next })
+}
+
+export const setVoiceAutoSend = (voiceAutoSend: boolean) => {
+  write(KEYS.voiceAutoSend, String(voiceAutoSend))
+  useSettings.setState({ voiceAutoSend })
+}
+
+export const setVoiceBargeIn = (voiceBargeIn: boolean) => {
+  write(KEYS.voiceBargeIn, String(voiceBargeIn))
+  useSettings.setState({ voiceBargeIn })
+}
+
+export const setVoiceSilenceMs = (voiceSilenceMs: number) => {
+  const next = Math.min(4000, Math.max(400, Math.round(voiceSilenceMs || 0)))
+  write(KEYS.voiceSilenceMs, String(next))
+  useSettings.setState({ voiceSilenceMs: next })
 }
 
 /** Switching never copies credentials or models across backends. */
@@ -2124,6 +2392,16 @@ export const resetSettings = () => {
     themePreference: 'system',
     location: null,
     ttsVoice: 'stella',
+    asrChannel: { ...EMPTY_SERVICE_CHANNEL },
+    ttsChannel: { ...EMPTY_TTS_CHANNEL },
+    imageGenChannel: { ...DEFAULT_IMAGE_GEN_CHANNEL },
+    webSearchChannel: { ...DEFAULT_WEB_SEARCH_CHANNEL },
+    imageGen: false,
+    voiceCallEnabled: true,
+    voiceSystemPrompt: '',
+    voiceAutoSend: true,
+    voiceBargeIn: true,
+    voiceSilenceMs: 900,
     thinking: false,
     conversationFollowingTitles: false,
     thinkingAutoCollapse: false,

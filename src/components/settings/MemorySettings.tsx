@@ -272,15 +272,19 @@ const RagExplorer = () => {
                     <span className={styles.chip}>{badge(hit.record)}</span>
                     <span className={styles.nodeTitle}>{hit.record.title}</span>
                     <span className={styles.meta}>{Math.round(hit.score * 100)}%</span>
+                  </div>
+                  <div className={styles.nodeContent}>
+                    {hit.record.text.replace(/\s+/g, ' ').slice(0, 240)}
+                  </div>
+                  {/* 2.7.68 反馈1：手机端 nodeHead 一行塞不下四个元素，按钮被裁掉——
+                      操作移到行底独立按钮区，允许换行 */}
+                  <div className={styles.editActions}>
                     <button type="button" className={styles.link} onClick={() => toSaved(hit)}>
                       {t('ragHitToSaved')}
                     </button>
                     <button type="button" className={styles.link} onClick={() => toNode(hit)}>
                       {t('ragHitToNode')}
                     </button>
-                  </div>
-                  <div className={styles.nodeContent}>
-                    {hit.record.text.replace(/\s+/g, ' ').slice(0, 240)}
                   </div>
                 </div>
               ))}

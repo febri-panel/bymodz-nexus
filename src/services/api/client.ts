@@ -4,6 +4,7 @@ import { resizeUploadImage } from '../../utils/resizeUploadImage.js'
 import { withRequestTimeout } from '../../utils/withRequestTimeout.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
+import { executeCustomWebSearch, type CustomWebSearchConfig } from './webSearch.js'
 import type {
   BetaChatCompletionRequest,
   BetaCompletionRequest,
@@ -12,6 +13,9 @@ import type {
   FileObject,
   FilePurpose,
   MessageStreamEvent,
+  MessageUsage,
+  StopReason,
+  WebSearchResult,
 } from './types.js'
 
 /** 构建期 API 地址，默认 https://api.deepseek.com；本地开发支持开发服务器代理 */
@@ -103,11 +107,15 @@ const hasFile = (body: CreateMessageRequest) =>
 /**
  * POST /anthropic/v1/messages（stream: true），逐个产出流式事件，收到 message_stop 时结束。
  * ping、保活注释与无法解析的内容不产出；中止请求时抛出 signal 的 AbortError。
+ * 2.7.68 移植 DeepChat：传入 customWebSearch（用户配置的联网搜索通道）时，
+ * 在原生 Anthropic 协议下自动注册 web_search 客户端工具并跑多轮 tool_use 自主搜索，
+ * 搜索动作以 server_tool_use + web_search_tool_result 事件呈现，界面与原生搜索同一套渲染。
  */
 export async function* streamMessage(
   apiKey: string,
   body: CreateMessageRequest,
-  signal: AbortSignal
+  signal: AbortSignal,
+  customWebSearch?: CustomWebSearchConfig
 ): AsyncGenerator<MessageStreamEvent> {
   const state = useSettings.getState()
   if (apiKey !== state.apiKey) {
@@ -118,6 +126,10 @@ export async function* streamMessage(
       throw new ApiError('protocol', 'Provider changed; retry the request')
     }
     yield* streamProviderMessage({ ...state.providerConfig }, apiKey, body, signal)
+    return
+  }
+  if (customWebSearch?.endpoint.trim()) {
+    yield* streamMessageWithCustomSearch(apiKey, body, signal, customWebSearch)
     return
   }
   const response = await request(`${ANTHROPIC_BASE_URL}/messages`, {
@@ -163,6 +175,363 @@ export async function* streamMessage(
 }
 
 // ---------- Beta：对话前缀续写（/beta/chat/completions）与 FIM 补全（/beta/completions） ----------
+
+/** 自定义搜索最多 4 轮 tool_use，防止模型无限检索烧钱（DeepChat 同值） */
+const MAX_ANTHROPIC_SEARCH_ROUNDS = 4
+
+const ANTHROPIC_WEB_SEARCH_TOOL = {
+  name: 'web_search',
+  description:
+    'Search the web for up-to-date facts, news, or documentation. Returns titles, URLs, and snippets.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      query: { type: 'string', description: 'Concise search query keywords' },
+    },
+    required: ['query'],
+  },
+}
+
+/** 从工具入参或半成品 JSON 里捞查询词：query/q/keywords/keyword/search_query 依次尝试 */
+const extractAnthropicQuery = (input: Record<string, unknown>, rawJson: string): string => {
+  for (const key of ['query', 'q', 'keywords', 'keyword', 'search_query']) {
+    if (typeof input[key] === 'string' && input[key].trim()) {
+      return input[key].trim()
+    }
+  }
+  if (rawJson.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(rawJson)
+      if (typeof parsed === 'object' && parsed !== null) {
+        const obj = parsed as Record<string, unknown>
+        for (const key of ['query', 'q', 'keywords', 'keyword', 'search_query']) {
+          if (typeof obj[key] === 'string' && obj[key].trim()) {
+            return obj[key].trim()
+          }
+        }
+      }
+    } catch {
+      // 半截 JSON 里再正则捞一次
+      const match = /"(?:query|q|keywords|search_query)"\s*:\s*"([^"]{2,200})/.exec(rawJson)
+      if (match) {
+        return match[1]
+      }
+    }
+  }
+  return ''
+}
+
+type TrackedBlock =
+  | { kind: 'text'; text: string }
+  | { kind: 'thinking'; thinking: string; signature: string }
+  | {
+      kind: 'tool_use'
+      id: string
+      name: string
+      input: Record<string, unknown>
+      partialJson: string
+    }
+
+/**
+ * 自定义搜索多轮循环（2.7.68，DeepChat 同款结构）：每轮把 web_search 工具随请求下发，
+ * 流式事件照常透传（tool_use 块除外——由本地代执行），轮末收集 tool_use 调用、
+ * 并发执行 executeCustomWebSearch、以 server_tool_use/web_search_tool_result 事件对
+ * 呈现给上层渲染，再把 assistant 块与 tool_result 拼回消息数组进入下一轮；
+ * 末轮不再带工具强制收敛，收尾补 message_delta + message_stop。
+ */
+async function* streamMessageWithCustomSearch(
+  apiKey: string,
+  body: CreateMessageRequest,
+  signal: AbortSignal,
+  customWebSearch: CustomWebSearchConfig
+): AsyncGenerator<MessageStreamEvent> {
+  const simpleBody = { ...body }
+  delete (simpleBody as { tools?: unknown }).tools
+  const baseMessages: unknown[] = [...body.messages]
+  const baseTools = body.tools ?? []
+  const needFileBeta = hasFile(simpleBody)
+  let started = false
+  let nextBlockIndex = 0
+  let lastStopReason: StopReason = 'end_turn'
+  let lastUsage: MessageUsage | undefined
+  let lastTitle: string | undefined
+
+  for (let round = 0; round <= MAX_ANTHROPIC_SEARCH_ROUNDS; round += 1) {
+    const enableToolThisRound = round < MAX_ANTHROPIC_SEARCH_ROUNDS
+    const roundTools = enableToolThisRound ? [...baseTools, ANTHROPIC_WEB_SEARCH_TOOL] : baseTools
+    const roundBody = {
+      ...simpleBody,
+      messages: baseMessages,
+      ...(roundTools.length > 0 ? { tools: roundTools } : { tools: undefined }),
+      stream: true,
+    }
+    const response = await request(`${ANTHROPIC_BASE_URL}/messages`, {
+      method: 'POST',
+      headers: {
+        ...anthropicHeaders(apiKey, needFileBeta),
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify(roundBody),
+      signal,
+    })
+    const contentType = response.headers.get('Content-Type') ?? ''
+    if (!response.body || !contentType.includes('text/event-stream')) {
+      throw await readErrorResponse(response, 'protocol', '')
+    }
+
+    const indexMap = new Map<number, number>()
+    const rawAssistantBlocks: Record<string, unknown>[] = []
+    const pendingBlocks = new Map<number, TrackedBlock>()
+    let roundFinished = false
+    let roundStopReason: StopReason = 'end_turn'
+
+    for await (const { event: eventName, data } of readServerSentEvents(response.body, signal)) {
+      let payload: unknown
+      try {
+        payload = JSON.parse(data)
+      } catch {
+        if (eventName !== 'error') {
+          continue
+        }
+      }
+      if (isErrorBody(payload)) {
+        throw new ApiError('stream', payload.error.message)
+      }
+      if (eventName === 'error') {
+        throw new ApiError('stream', data)
+      }
+      const event = readMessageEvent(payload)
+      if (!event) {
+        continue
+      }
+      if (event.type === 'message_start') {
+        if (!started) {
+          started = true
+          yield event
+        }
+        if (event.message.usage) {
+          lastUsage = event.message.usage
+        }
+        continue
+      }
+      if (event.type === 'content_block_start') {
+        const block = event.content_block
+        if (block.type === 'tool_use') {
+          pendingBlocks.set(event.index, {
+            kind: 'tool_use',
+            id: block.id,
+            name: block.name,
+            input:
+              block.input && typeof block.input === 'object'
+                ? (block.input as Record<string, unknown>)
+                : {},
+            partialJson: '',
+          })
+          continue
+        }
+        if (block.type === 'text') {
+          pendingBlocks.set(event.index, { kind: 'text', text: block.text })
+        } else if (block.type === 'thinking') {
+          pendingBlocks.set(event.index, {
+            kind: 'thinking',
+            thinking: block.thinking,
+            signature: block.signature ?? '',
+          })
+        }
+        const outIdx = nextBlockIndex++
+        indexMap.set(event.index, outIdx)
+        yield { ...event, index: outIdx }
+        continue
+      }
+      if (event.type === 'content_block_delta') {
+        const tracked = pendingBlocks.get(event.index)
+        if (tracked?.kind === 'tool_use') {
+          if (event.delta.type === 'input_json_delta') {
+            tracked.partialJson += event.delta.partial_json
+          }
+          continue
+        }
+        if (tracked?.kind === 'text' && event.delta.type === 'text_delta') {
+          tracked.text += event.delta.text
+        } else if (tracked?.kind === 'thinking') {
+          if (event.delta.type === 'thinking_delta') {
+            tracked.thinking += event.delta.thinking
+          } else if (event.delta.type === 'signature_delta') {
+            tracked.signature += event.delta.signature
+          }
+        }
+        const outIdx = indexMap.get(event.index)
+        if (outIdx !== undefined) {
+          yield { ...event, index: outIdx }
+        }
+        continue
+      }
+      if (event.type === 'content_block_stop') {
+        const tracked = pendingBlocks.get(event.index)
+        if (tracked) {
+          if (tracked.kind === 'text') {
+            rawAssistantBlocks.push({ type: 'text', text: tracked.text })
+          } else if (tracked.kind === 'thinking') {
+            rawAssistantBlocks.push({
+              type: 'thinking',
+              thinking: tracked.thinking,
+              ...(tracked.signature ? { signature: tracked.signature } : {}),
+            })
+          } else if (tracked.kind === 'tool_use') {
+            let finalInput = tracked.input
+            if (tracked.partialJson.trim()) {
+              try {
+                const parsed: unknown = JSON.parse(tracked.partialJson)
+                if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+                  finalInput = parsed as Record<string, unknown>
+                }
+              } catch {
+                // 保留原始 input
+              }
+            }
+            rawAssistantBlocks.push({
+              type: 'tool_use',
+              id: tracked.id,
+              name: tracked.name,
+              input: finalInput,
+            })
+          }
+        }
+        const outIdx = indexMap.get(event.index)
+        if (outIdx !== undefined) {
+          yield { type: 'content_block_stop', index: outIdx }
+        }
+        continue
+      }
+      if (event.type === 'message_delta') {
+        roundStopReason = event.delta.stop_reason
+        lastStopReason = event.delta.stop_reason
+        if (event.delta.title) {
+          lastTitle = event.delta.title
+        }
+        if (event.usage) {
+          lastUsage = event.usage
+        }
+        continue
+      }
+      if (event.type === 'message_stop') {
+        roundFinished = true
+        break
+      }
+    }
+
+    if (!roundFinished) {
+      throw new ApiError('interrupted', '')
+    }
+
+    const searchCalls = [...pendingBlocks.values()].filter(
+      (item): item is TrackedBlock & { kind: 'tool_use' } =>
+        item.kind === 'tool_use' && item.name === 'web_search'
+    )
+    if (
+      roundStopReason !== 'tool_use' ||
+      searchCalls.length === 0 ||
+      round >= MAX_ANTHROPIC_SEARCH_ROUNDS
+    ) {
+      break
+    }
+
+    const queries = searchCalls
+      .map((call) => extractAnthropicQuery(call.input, call.partialJson))
+      .filter((query) => query.length > 0)
+    const toolUseId = `custom_search_${Date.now()}_${round}`
+    const useBlockIndex = nextBlockIndex++
+    yield {
+      type: 'content_block_start',
+      index: useBlockIndex,
+      content_block: {
+        type: 'server_tool_use',
+        id: toolUseId,
+        name: 'deepseek_web_search',
+        input: { action: 'search', queries: queries.length > 0 ? queries : ['web search'] },
+        caller: { type: 'direct' },
+        kind: 'deep_search',
+      },
+    }
+    yield { type: 'content_block_stop', index: useBlockIndex }
+
+    const outcomes = await Promise.all(
+      searchCalls.map(async (call) => {
+        const query = extractAnthropicQuery(call.input, call.partialJson)
+        try {
+          const res = await executeCustomWebSearch(query, customWebSearch, signal)
+          return { call, results: res.results, output: res.toolOutputText, failed: false }
+        } catch (error) {
+          signal.throwIfAborted()
+          const message = error instanceof Error ? error.message : String(error)
+          return {
+            call,
+            results: [] as WebSearchResult[],
+            output: `Search error: ${message}`,
+            failed: true,
+          }
+        }
+      })
+    )
+
+    const mergedResults: WebSearchResult[] = []
+    const seenUrls = new Set<string>()
+    for (const outcome of outcomes) {
+      for (const item of outcome.results) {
+        if (item.url && seenUrls.has(item.url)) {
+          continue
+        }
+        if (item.url) {
+          seenUrls.add(item.url)
+        }
+        mergedResults.push(item)
+      }
+    }
+    const allFailed = outcomes.every((item) => item.failed)
+    const resultBlockIndex = nextBlockIndex++
+    yield {
+      type: 'content_block_start',
+      index: resultBlockIndex,
+      content_block: {
+        type: 'web_search_tool_result',
+        tool_use_id: toolUseId,
+        kind: 'deep_search',
+        content:
+          mergedResults.length > 0
+            ? mergedResults
+            : allFailed
+              ? [{ type: 'web_search_tool_result_error', error_code: 'unavailable' }]
+              : [],
+      },
+    }
+    yield { type: 'content_block_stop', index: resultBlockIndex }
+
+    baseMessages.push(
+      { role: 'assistant', content: rawAssistantBlocks },
+      {
+        role: 'user',
+        content: outcomes.map((outcome) => ({
+          type: 'tool_result',
+          tool_use_id: outcome.call.id,
+          content: outcome.output,
+          ...(outcome.failed ? { is_error: true } : {}),
+        })),
+      }
+    )
+  }
+
+  yield {
+    type: 'message_delta',
+    delta: {
+      stop_reason: lastStopReason === 'tool_use' ? 'end_turn' : lastStopReason,
+      stop_sequence: null,
+      ...(lastTitle ? { title: lastTitle } : {}),
+    },
+    ...(lastUsage ? { usage: lastUsage } : {}),
+  }
+  yield { type: 'message_stop' }
+}
 
 export { parseBetaChunk, toMessageUsage } from './beta.js'
 import { parseBetaChunk } from './beta.js'

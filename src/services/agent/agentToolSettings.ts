@@ -9,6 +9,7 @@ import {
   registerSessionTools,
   registerWorkspaceTools,
   registerRagTools,
+  registerImageGenTools,
   type AgentTool,
 } from './tools.js'
 import { WORKSPACE_TOOLS } from './workspaceTools.js'
@@ -18,6 +19,7 @@ import { UNKERNEL_TOOLS } from './unkernelTools.js'
 import { SSH_ENV_TOOLS, sshEnvAvailable } from './sshEnvTools.js'
 import { SESSION_TOOLS, agentDirectoryAvailable, agentSessionsAvailable } from './sessionTools.js'
 import { RAG_TOOLS } from '../rag/tools.js'
+import { imageGenTools } from './imageGenTools.js'
 import { isWorkspaceEnabled } from '../workspace/store.js'
 import { nanoVMAgentAvailable } from '../nanovm/config.js'
 import { webVMAgentAvailable } from '../webvm/config.js'
@@ -39,6 +41,8 @@ registerUnkernelTools(() => UNKERNEL_TOOLS)
 registerSshEnvTools(() => SSH_ENV_TOOLS)
 registerSessionTools(() => SESSION_TOOLS)
 registerRagTools(() => RAG_TOOLS)
+// 生图工具按请求动态构造：通道 enabled + 模型名才注册，requiresApproval 跟随「生成前确认」
+registerImageGenTools(() => imageGenTools())
 
 /**
  * 浏览器工具的开关状态。

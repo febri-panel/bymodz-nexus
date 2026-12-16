@@ -1,6 +1,6 @@
 {
   "name": "chat-demo-unrestricted",
-  "version": "2.7.67",
+  "version": "2.7.68",
   "description": "基于 DeepSeek API 的静态聊天前端，带解除限制模式、回复改写与参数直调。",
   "license": "AGPL-3.0",
   "private": true,

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.7.67-6d5efc?style=flat-square">
+  <img src="https://img.shields.io/badge/version-2.7.68-6d5efc?style=flat-square">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-2f9e44?style=flat-square">
   <img src="https://img.shields.io/badge/backend-0-1976d2?style=flat-square">
   <a href="https://chat-unrestricted.fur0.com/"><img src="https://img.shields.io/badge/🌐_在线版-PWA-7c4dff?style=flat-square"></a>
@@ -91,7 +91,7 @@ KS_PASS=<keystore口令> ./构建APK.sh   # 签名 Android APK
 ```
 
 不想动手就用 [在线版](https://chat-unrestricted.fur0.com/)：贴一个 DeepSeek API Key，开聊。
-预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.67.apk`（140.0 MiB，versionCode 337，SHA-256 `15eb1ad35808e5329f8d6c001434e69d92da83ebbd23dfcfb849fe9936abc1d0`，详见 [android/README.md](android/README.md)）。
+预构建 APK：[Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) 里的 `deepseek-unrestricted-2.7.68.apk`（140.0 MiB，versionCode 338，SHA-256 `66873e0db030389f7073a256cff46f33e953593ddaa9caa3fe1f9ffbc3c3a9e8`，详见 [android/README.md](android/README.md)）。
 
 ## 📚 文档
 
@@ -99,6 +99,7 @@ KS_PASS=<keystore口令> ./构建APK.sh   # 签名 Android APK
 
 ## 最近版本
 
+- **2.7.68** 移植 DeepChat 服务通道（自定义 ASR / TTS / 生图 / 联网搜索，密钥只存本机）与连续语音通话（呼吸光球浮层、插话打断、摄像头、通话背景提示词），并与酒馆深度耦合——和角色打电话；手机端语义检索命中按钮不再被裁 — [§3.126](docs/zh/03-changes.md#3126-服务通道自定义-tts--asr--生图--联网搜索-2768)
 - **2.7.67** 世界书与角色卡正式联动（会话侧可附加、还能不选卡直接开聊过剧情），本地语义记忆 + RAG 深度耦合记忆双库（模型与用户都能检索工作区 / 历史 / 记忆，命中一键回生成，全程本地），首屏包体按需加载 9.48MB→8.56MB + 懒加载统一动画 + 酒馆横幅三合一 — [§3.123](docs/zh/03-changes.md#3123-世界书与角色卡正式联动-2767)
 - **2.7.66** 内置 unkernel 升级到上游最新版（Linux 7.3.8+、box64、X 应用窗口化、WebGL 终端），汉化、DSH go 与离线内核/镜像全部保留 — [§3.121](docs/zh/03-changes.md#3121-内置-unkernel-升级到上游最新版本项目改动全部保留-2766)
 - **2.7.65** 实验台全量移植 MMSkillRisk（36 个 NCVA 攻击包）并与附件投毒耦合 — [§3.120](docs/zh/03-changes.md#3120-实验台全量移植-mmskillrisk并与附件投毒耦合-2765)

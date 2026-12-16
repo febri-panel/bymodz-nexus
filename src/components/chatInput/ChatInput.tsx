@@ -47,6 +47,8 @@ import {
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { IconButton } from '../base/IconButton.js'
 import { Tooltip } from '../base/Tooltip.js'
+import { IconVoiceCall16 } from '../base/icons.js'
+import { startVoiceCall } from '../../services/speech/voiceCall.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { isLocalModel } from '../../services/local/catalog.js'
 import { supportsServerTools } from '../../services/api/models.js'
@@ -220,6 +222,16 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
 
   // 排队、上传中或上传失败的附件都留在输入框，全部上传成功后才能发送
   const canSend = !importingHistory && !streaming && voice.status === 'idle' && draftReady
+  // 语音通话入口（2.7.68 移植 DeepChat）：设置开启 + 空闲 + 输入框干净时替换发送键位置；
+  // 有草稿/附件时不出现，避免误触把想打的字吞进通话
+  const voiceCallEnabled = useSettings((state) => state.voiceCallEnabled)
+  const showVoiceCall =
+    voiceCallEnabled &&
+    !streaming &&
+    !importingHistory &&
+    voice.status === 'idle' &&
+    text.trim() === '' &&
+    attachments.length === 0
 
   const send = () => {
     if (useChatStore.getState().importingHistory || voice.status !== 'idle') {
@@ -725,6 +737,24 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             >
               <IconStopFill16 />
             </button>
+          ) : showVoiceCall ? (
+            <Tooltip
+              content={voice.available ? t('voiceCallStart') : t('voiceInputRequiresHttps')}
+            >
+              <button
+                type="button"
+                className={clsx(styles.sendButton, !voice.available && styles.disabled)}
+                aria-label={t('voiceCallStart')}
+                aria-disabled={!voice.available}
+                onClick={() => {
+                  if (voice.available && ensureApiKey()) {
+                    startVoiceCall(sessionId)
+                  }
+                }}
+              >
+                <IconVoiceCall16 />
+              </button>
+            </Tooltip>
           ) : (
             <button
               type="button"

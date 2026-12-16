@@ -43,6 +43,7 @@ registerHooks({
         source: `
 export const loadSessionSummaries = async () => []
 export const loadAllSessions = async () => []
+export const saveFiles = async () => {}
 `,
       }
     }

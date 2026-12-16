@@ -47,6 +47,7 @@ registerHooks({
 export const loadSessionSummaries = async () =>
   (globalThis.__ragChats ?? []).map((s) => ({ id: s.id, title: s.title, updatedAt: s.updatedAt, archived: s.archived }))
 export const loadAllSessions = async () => globalThis.__ragChats ?? []
+export const saveFiles = async () => {}
 `,
       }
     }

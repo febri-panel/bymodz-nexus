@@ -67,11 +67,11 @@ const zh: DocsDoc = {
           rows: [
             [
               '通用设置',
-              '主题、界面语言、朗读音色、位置、随对话更新的标题、回复展示（思考内容自动折叠）、每日用量与提醒',
+              '主题、界面语言、朗读音色、语音通话（开关 / 通话背景提示词 / 自动发送 / 插话打断 / 停顿阈值）、位置、随对话更新的标题、回复展示（思考内容自动折叠）、每日用量与提醒',
             ],
             [
               '模型',
-              '当前模型、流式输出、温度、Top P、频率/存在惩罚、输出正则替换、最大输出、自动压缩、关键词拒答',
+              '当前模型、流式输出、温度、Top P、频率/存在惩罚、输出正则替换、最大输出、自动压缩、关键词拒答、服务通道（ASR / TTS / 生图 / 联网搜索自定义）',
             ],
             ['角色', '角色卡：昵称、性别、人设、头像、自动记忆；会话在输入栏选角色'],
             ['本地模型', 'WebGPU 探测、WebLLM 模型目录、MLC-LLM API、模型包导入、缓存与上下文窗口'],
@@ -221,6 +221,30 @@ const zh: DocsDoc = {
             '停止朗读在切换会话、发送新消息或点击停止时自动执行。',
             '语音识别是否可用取决于浏览器与系统输入法，安卓 WebView 上可能被系统限制。',
           ],
+        },
+      ],
+    },
+    {
+      id: 'channels',
+      title: '服务通道与语音通话',
+      blocks: [
+        {
+          type: 'p',
+          text: '语音识别、语音合成、图片生成、联网搜索四项子能力（2.7.68 移植自 DeepChat）可各自跟随主服务或指向自定义渠道：设置 → 模型 → 「服务通道」。ASR / TTS 走 OpenAI 兼容 /audio/transcriptions 与 /audio/speech（密钥留空复用主 Key）；生图支持 /images/generations（图生图走 /images/edits）与 Responses image_generation，auto 协议失败自动回退；联网搜索可接任意 HTTP 搜索服务（SearXNG / Tavily / Serper / 自建皆可，GET/POST、参数名、{query} 占位可配，返回形态宽容归一）。通道配置都是本机键，随设置导出/导入迁移。',
+        },
+        {
+          type: 'ul',
+          items: [
+            '生图配置后模型获得 generate_image 工具（通道启用且填了模型才出现），可要求生成前确认；产物在回复下方内联预览、可下载，原图存本机附件库。',
+            '联网搜索选自定义后，原生 Anthropic 协议下模型多轮 tool_use 自主搜索，界面按内置搜索同样渲染搜索过程与结果；单次提问最多 4 轮。',
+            '语音通话（DeepChat 连续通话 + dsh-Go 通话参数）：输入栏空闲无草稿时发送键变为通话键，全屏浮层呼吸光球随音量起伏，说话自动收音、停顿自动发送、回答按句边合成边播，可打断、可开摄像头（画面帧随每轮提问发送）、静音、立即发送、挂断。',
+            '语音通话 × 酒馆：酒馆会话横幅专属「语音通话」按钮，每轮照常经角色卡 + 世界书 + 宏组装，角色的说话风格在电话里延续。',
+            '设置 → 通用设置 → 「语音通话」：启用开关、通话背景提示词（称呼、口语化、长度约束、角色补充设定）、说完自动发送、插话打断、停顿多久算说完。',
+          ],
+        },
+        {
+          type: 'note',
+          text: '通话需要 HTTPS 与麦克风权限；安卓 APK 已申请录音权限。通话走当前会话的模型（本地模型也可通话），TTS 走云端或自定义通道；朗读音色与通话共用同一套通道配置。',
         },
       ],
     },
@@ -1236,11 +1260,11 @@ const en: DocsDoc = {
           rows: [
             [
               'General',
-              'Theme, language, read-aloud voice, location, conversation-following titles, reply display (auto-collapse thinking), daily usage and reminders',
+              'Theme, language, read-aloud voice, voice call (enable / call-background prompt / auto-send / barge-in / silence threshold), location, conversation-following titles, reply display (auto-collapse thinking), daily usage and reminders',
             ],
             [
               'Model',
-              'Model, streaming, temperature, top_p, frequency / presence penalty, output regex replace, max output, auto compression, keyword refusal',
+              'Model, streaming, temperature, top_p, frequency / presence penalty, output regex replace, max output, auto compression, keyword refusal, service channels (custom ASR / TTS / image / web search)',
             ],
             [
               'Roles',
@@ -1409,6 +1433,30 @@ const en: DocsDoc = {
             'Playback stops when you switch chats, send a message or press stop.',
             'Dictation availability depends on the browser and system keyboard; Android WebView may restrict it.',
           ],
+        },
+      ],
+    },
+    {
+      id: 'channels',
+      title: 'Service channels and voice calls',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Speech recognition, text-to-speech, image generation and web search (2.7.68, ported from DeepChat) can each follow the main service or point at a custom channel: Settings → Model → “Service channels”. ASR / TTS speak OpenAI-compatible /audio/transcriptions and /audio/speech (an empty key reuses the main one); image generation supports /images/generations (image-to-image via /images/edits) and Responses image_generation with automatic fallback; web search accepts any HTTP search service (SearXNG / Tavily / Serper / self-built — GET/POST, parameter name and a {query} placeholder, with tolerant result extraction). All channel configs are local keys and travel with settings export/import.',
+        },
+        {
+          type: 'ul',
+          items: [
+            'Once image generation is configured the model gains a generate_image tool (it only appears when the channel is enabled with a model), optionally asking before generating; results preview inline under the reply and download as real files, originals kept in the local attachment store.',
+            'With custom web search on, the native Anthropic protocol lets the model run multi-round tool_use searches rendered exactly like the built-in ones; up to 4 rounds per prompt.',
+            'Voice calls (DeepChat’s continuous call + dsh-Go call settings): when the composer is idle with no draft the send button becomes a call button — a full-screen overlay with a breathing orb, auto VAD, sentence-by-sentence streaming TTS, plus interrupt, camera (a frame rides each turn), mute, send-now and hang-up.',
+            'Voice call × tavern: the tavern chat bar has its own “Voice call” button; every turn still assembles through the character card, world books and macros, so the character keeps its voice on the phone.',
+            'Settings → General → “Voice call”: enable, a call-background prompt (address, spoken style, length limits, extra character notes), auto-send, barge-in and the silence threshold.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Calls need HTTPS and microphone permission; the Android APK requests recording. Calls use the chat’s current model (local models work too) while TTS goes to the cloud or the custom channel; read-aloud and the call share the same channel config.',
         },
       ],
     },

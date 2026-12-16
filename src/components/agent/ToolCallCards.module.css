@@ -203,6 +203,20 @@
   overflow-wrap: anywhere;
 }
 
+.artifactImage {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  max-height: 420px;
+  margin: 0;
+  padding: 10px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  object-fit: contain;
+  background-color: var(--dsw-alias-interactive-bg-hover);
+  border-radius: 0 0 10px 10px;
+}
+
 .widget {
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 10px;

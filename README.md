@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.7.67-6d5efc?style=flat-square">
+  <img src="https://img.shields.io/badge/version-2.7.68-6d5efc?style=flat-square">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-2f9e44?style=flat-square">
   <img src="https://img.shields.io/badge/backend-0-1976d2?style=flat-square">
   <a href="https://chat-unrestricted.fur0.com/"><img src="https://img.shields.io/badge/🌐_live-PWA-7c4dff?style=flat-square"></a>
@@ -91,7 +91,7 @@ KS_PASS=<keystore-pass> ./构建APK.sh   # signed Android APK
 ```
 
 Or just use the [live demo](https://chat-unrestricted.fur0.com/): paste a DeepSeek API key and go.
-Prebuilt APK: `deepseek-unrestricted-2.7.67.apk` in [Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) (140.0 MiB, versionCode 337, SHA-256 `15eb1ad35808e5329f8d6c001434e69d92da83ebbd23dfcfb849fe9936abc1d0`; see [android/README.md](android/README.md)).
+Prebuilt APK: `deepseek-unrestricted-2.7.68.apk` in [Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) (140.0 MiB, versionCode 338, SHA-256 `66873e0db030389f7073a256cff46f33e953593ddaa9caa3fe1f9ffbc3c3a9e8`; see [android/README.md](android/README.md)).
 
 ## Docs
 
@@ -99,6 +99,7 @@ Prebuilt APK: `deepseek-unrestricted-2.7.67.apk` in [Releases](https://github.co
 
 ## Recent releases
 
+- **2.7.68** Ports DeepChat’s service channels (custom ASR / TTS / image generation / web search, keys stay local) and continuous voice calls (breathing-orb overlay, barge-in, camera, call-background prompt), deeply coupled with the tavern — phone-call your character; fixes the clipped memory-action buttons on mobile — [§3.126](docs/en/03-changes.md#3126-service-channels-custom-tts--asr--image-generation--web-search-2768)
 - **2.7.67** World books finally combine with character cards (chat-side attach, or start a story straight from a book with no card), local semantic memory + RAG deeply coupled with both memory stores (model and user search workspace / chats / memories, hits convert back into memories, fully on-device), first-load bundle slimmed 9.48MB → 8.56MB with a unified lazy-load animation and a merged tavern banner — [§3.123](docs/en/03-changes.md#3123-world-books-now-actually-combine-with-character-cards-2767)
 - **2.7.66** The bundled unkernel moves to the latest upstream (Linux 7.3.8+, box64, X apps as windows, WebGL terminals) with the Chinese interface, DSH go and the offline kernel/images all kept — [§3.121](docs/en/03-changes.md#3121-the-bundled-unkernel-moves-to-the-latest-upstream-with-every-local-change-kept-2766)
 - **2.7.65** Lab ports MMSkillRisk in full (36 NCVA attack packages) and couples it with attachment poisoning — [§3.120](docs/en/03-changes.md#3120-the-lab-ports-mmskillrisk-in-full-and-couples-it-with-attachment-poisoning-2765)

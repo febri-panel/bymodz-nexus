@@ -134,6 +134,15 @@
 | 记忆       | WebGPU 模型嵌入      | 开（无 WebGPU 自动走哈希端） | `chat-demo:rag-semantic`              | 不受影响             |
 | 记忆       | 索引历史聊天         | 开                       | `chat-demo:rag-index-chats`                | 不受影响             |
 | 记忆       | 默认返回条数         | 5                        | `chat-demo:rag-top-k`                      | 不受影响             |
+| 模型       | 语音识别通道         | `inherit`                | `chat-demo:asr-channel`                    | 不受影响             |
+| 模型       | 语音合成通道         | `inherit`                | `chat-demo:tts-channel`                    | 不受影响             |
+| 模型       | 图片生成通道         | 关                       | `chat-demo:image-gen-channel`              | 不受影响             |
+| 模型       | 联网搜索通道         | `inherit`                | `chat-demo:web-search-channel`             | 不受影响             |
+| 通用       | 语音通话启用         | 开                       | `chat-demo:voice-call-enabled`             | 不受影响             |
+| 通用       | 通话背景提示词       | 空                       | `chat-demo:voice-system-prompt`            | 不受影响             |
+| 通用       | 说完自动发送         | 开                       | `chat-demo:voice-auto-send`                | 不受影响             |
+| 通用       | 插话打断             | 开                       | `chat-demo:voice-barge-in`                 | 不受影响             |
+| 通用       | 停顿阈值（毫秒）     | 900                      | `chat-demo:voice-silence-ms`               | 不受影响             |
 | 浏览器工具 | 启用浏览器工具     | 关                        | `chat-demo:agent-tools-enabled`            | 不受影响             |
 | 浏览器工具 | 单项工具开关       | 全开（随主开关）          | `chat-demo:agent-tool-flags`               | 不受影响             |
 | 浏览器工具 | 提示词注入工具配置 | 工具名 `emit_answer`、参数 `content`、强制 `tool_choice` 开 | `chat-demo:custom-injection` | 不受影响             |

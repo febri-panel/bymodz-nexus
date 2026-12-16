@@ -1046,6 +1046,7 @@ export const allAgentTools = (): AgentTool[] => [
   ...sshEnvTools(),
   ...sessionTools(),
   ...ragTools(),
+  ...imageGenTools(),
   ...mcpTools(),
 ]
 
@@ -1095,6 +1096,13 @@ let ragTools: () => AgentTool[] = () => []
 /** 由 agentToolSettings 注入本地语义检索工具（2.7.67 需求2，RAG 模块自带开关门） */
 export const registerRagTools = (loader: () => AgentTool[]) => {
   ragTools = loader
+}
+
+let imageGenTools: () => AgentTool[] = () => []
+
+/** 由 agentToolSettings 注入生图工具（2.7.68，通道未配置时 loader 返回空表） */
+export const registerImageGenTools = (loader: () => AgentTool[]) => {
+  imageGenTools = loader
 }
 
 let mcpTools: () => AgentTool[] = () => []

@@ -55,6 +55,7 @@ import { formatBytes } from '../../services/unkernel/files.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { modelLabel } from '../../services/api/models.js'
 import { MemorySettings } from './MemorySettings.js'
+import { ServiceChannelsSetting, VoiceCallSetting } from './ChannelSettings.js'
 import { SearchPoisonSettings } from './SearchPoisonSettings.js'
 import { AttachmentPoisonSettings } from './AttachmentPoisonSettings.js'
 import { LARGE_TEXT_TOKEN_LIMIT } from '../../services/attachmentLargeText.js'
@@ -486,6 +487,7 @@ const SettingsContent = () => {
           <ThemeSetting />
           <LocaleSetting />
           <TtsVoiceSetting />
+          <VoiceCallSetting />
           <LocationSetting />
           <ConversationFollowingTitleSetting />
           <ReplyDisplaySetting />
@@ -495,7 +497,12 @@ const SettingsContent = () => {
       )
     }
     if (value === 'model') {
-      return <ModelSettings />
+      return (
+        <>
+          <ModelSettings />
+          <ServiceChannelsSetting />
+        </>
+      )
     }
     if (value === 'roles') {
       return <RolesSettings />
@@ -1816,6 +1823,10 @@ const TelemetrySettings = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2768Title',
+      items: ['changelogV2768Channels', 'changelogV2768VoiceCall'],
+    },
     {
       title: 'changelogV2767Title',
       items: ['changelogV2767TavernBooks', 'changelogV2767Rag', 'changelogV2767Split', 'changelogV2767Ux', 'changelogV2767RagMemory'],

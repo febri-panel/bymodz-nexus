@@ -1032,3 +1032,135 @@ export const IconFlaskOutline16 = () => (
     />
   </svg>
 )
+export const IconVoiceCall16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="1.75" y="5.5" width="1.75" height="5" rx="0.875" fill="currentColor" />
+    <rect x="5.1" y="2.75" width="1.75" height="10.5" rx="0.875" fill="currentColor" />
+    <rect x="8.45" y="4.25" width="1.75" height="7.5" rx="0.875" fill="currentColor" />
+    <rect x="11.8" y="6" width="1.75" height="4" rx="0.875" fill="currentColor" />
+    <path
+      d="M13.6 1.2L14.05 2.35L15.2 2.8L14.05 3.25L13.6 4.4L13.15 3.25L12 2.8L13.15 2.35L13.6 1.2Z"
+      fill="currentColor"
+    />
+  </svg>
+)
+
+export const IconMicOff16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M8 1.5C6.34 1.5 5 2.84 5 4.5V7.5C5 7.98 5.11 8.43 5.31 8.83L9.83 4.31C9.43 2.69 8.79 1.5 8 1.5Z"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
+    <path
+      d="M11 6.5V7.5C11 9.16 9.66 10.5 8 10.5C7.68 10.5 7.38 10.45 7.09 10.36"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
+    <path
+      d="M3.25 7.5C3.25 10.12 5.38 12.25 8 12.25C9.04 12.25 10 11.91 10.78 11.34M12.75 7.5C12.75 8.15 12.62 8.77 12.38 9.34M8 12.25V14.5M5.75 14.5H10.25M2.25 2.25L13.75 13.75"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+export const IconPhoneOff16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M2.2 9.9C4.1 8.1 6.4 7.4 8 7.4C9.6 7.4 11.9 8.1 13.8 9.9C14.2 10.3 14.2 10.9 13.9 11.3L12.7 12.5C12.3 12.9 11.7 12.9 11.3 12.6L9.9 11.4C9.6 11.2 9.5 10.8 9.6 10.4L9.8 9.6C8.6 9.3 7.4 9.3 6.2 9.6L6.4 10.4C6.5 10.8 6.4 11.2 6.1 11.4L4.7 12.6C4.3 12.9 3.7 12.9 3.3 12.5L2.1 11.3C1.8 10.9 1.8 10.3 2.2 9.9Z"
+      fill="currentColor"
+    />
+  </svg>
+)
+
+export const IconCameraOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect
+      x="1.75"
+      y="3.75"
+      width="9"
+      height="8.5"
+      rx="1.8"
+      stroke="currentColor"
+      strokeWidth="1.4"
+    />
+    <path
+      d="M10.75 6.8L13.75 4.9C14.1 4.68 14.5 4.93 14.5 5.34V10.66C14.5 11.07 14.1 11.32 13.75 11.1L10.75 9.2"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+export const IconCameraOff16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M4.2 3.75H8.95C9.94 3.75 10.75 4.56 10.75 5.55V7.9M10.75 10.45C10.75 11.44 9.94 12.25 8.95 12.25H3.55C2.56 12.25 1.75 11.44 1.75 10.45V5.55C1.75 4.99 2.01 4.49 2.42 4.16"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
+    <path
+      d="M10.75 6.8L13.75 4.9C14.1 4.68 14.5 4.93 14.5 5.34V10.66C14.5 11.07 14.1 11.32 13.75 11.1L11.55 9.7"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2.25 2.25L13.75 13.75"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
+  </svg>
+)
+
+export const IconFlipCamera16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M3.2 7.5A4.8 4.8 0 0 1 11.8 4.6M12.8 8.5A4.8 4.8 0 0 1 4.2 11.4"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
+    <path
+      d="M12.1 2.4V4.9H9.6M3.9 13.6V11.1H6.4"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+export const IconImageGen14 = () => (
+  <svg width={14} height={14} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect
+      x="1.4"
+      y="2.1"
+      width="11.2"
+      height="9.8"
+      rx="2"
+      stroke="currentColor"
+      strokeWidth="1.25"
+    />
+    <circle cx="4.7" cy="5.3" r="1.1" fill="currentColor" />
+    <path
+      d="M2.6 10.4L5.6 7.4L7.7 9.4L9.5 7.7L11.6 10.4"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+

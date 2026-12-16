@@ -2245,6 +2245,28 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **验证**：`pnpm build` 后比对 `dist/static/js/main.*.js` 字节数与 `index.html` 首屏 script 清单（仅 main 一个 JS）；打开文档 / 酒馆 / 设置时对应 async chunk 才出现在网络面板。
   懒加载兜底为统一的 `ViewLoader`（消息流同款扫光竖条 +「正在加载界面」），不再空白。
 
+## 3.126 服务通道：自定义 TTS / ASR / 生图 / 联网搜索 (2.7.68)
+
+- **来源**：移植自 [DeepChat](https://github.com/YanJiuWeiYuanHui/DeepChat)（同源架构，settings 通道抽象 + api 层）。「数据管理」口径：四个通道配置全部是 `chat-demo:*` localStorage 键，随设置导出/导入归档迁移，密钥只存本机。
+- **入口**：设置 → 模型 → 「服务通道」：语音识别（ASR）、语音合成（TTS）、图片生成、联网搜索四张卡，前三张「跟随主服务 / 自定义渠道」二选一（Base URL + 密钥 + 模型，密钥留空复用主 Key；TTS 多一个 Voice 字段），生图卡另有协议（auto/images/responses）、默认尺寸、自定义请求头与「生成前确认」。
+- **TTS/ASR**：`api/speech.ts` 增加 OpenAI 兼容分支（`/audio/speech` 请求 `response_format=pcm`，按 Content-Type 自动识别封装音频；`/audio/transcriptions` multipart，容忍纯文本回包）。朗读、语音输入、语音通话三条链路统一走 `readAloud.ts` 新抽的 `scheduleTtsStream`（裸 PCM 逐块排程 / 封装音频 decodeAudioData），自定义音色不再是二等公民。
+- **生图**：`api/imageGen.ts`（generateImage：/images/generations、图生图 /images/edits multipart、Responses image_generation 流式含 partial 帧，auto 协议失败自动回退）+ `agent/imageGenTools.ts` 注册 `generate_image` 工具——通道启用且填模型才出现在工具表，`requiresApproval` 跟随「生成前确认」，产物 dataURL 内联预览（ToolCallCards 新增 image/* 分支）+ blob 落 IndexedDB 附件表 + 下载还原真实二进制。酒馆/群聊会话在 Agent 模式下可直接让角色给自己画头像。
+- **联网搜索**：`api/webSearch.ts` 接任意 HTTP 搜索服务（GET/POST、`{query}` 占位、参数名自定义、返回形态宽容归一 results/data/organic/webPages.value/answer 直答），`api/client.ts` 的 `streamMessage` 新增多轮 tool_use 循环：官方 Anthropic 协议下注册 `web_search` 工具、本地代执行、以 server_tool_use + web_search_tool_result 事件对呈现——界面与原生搜索同一套渲染，4 轮封顶防烧钱。
+- **验证**：`tests/deepchat-channels.test.mjs` 13 项——joinApiPath 四种输入、请求头两种格式、结果数组三种形态、URL 去重与协议过滤、GET/POST 请求构造、输出封顶、生图工具注册门与确认映射、静音阈值夹取、通道默认值与坏存档、UI 接线、voiceCall 导出面、窄屏按钮修复；浏览器实测：四卡渲染、TTS 切自定义字段展开、生图字段、通话设置块、375px 下检索命中按钮完整在视口内。
+
+## 3.127 语音通话：连续对话 + 酒馆耦合 + 自定义通话提示词 (2.7.68)
+
+- **来源**：通话循环移植自 DeepChat `speech/voiceCall.ts`（909 行全量适配），通话参数设计对齐 dsh-Go 的通话设置（通话背景 / 插话打断 / 停顿多久算说完）；浮层为 Gemini Live 风格。
+- **链路**：麦克风 ScriptProcessor 16kHz 分帧 → RMS VAD（前置 3 帧 preRoll 防吃掉首字）→ 静音达阈值自动截断 → `transcribe`（可走自定义 ASR 通道）→ `sendVoicePrompt` 进正常对话管线（拒答门、分支、persist 全复用；本轮 system 追加「通话背景」提示词）→ 回答按句切分流式 `synthesize` 排程播放 → 播完自动回到聆听。整条播放路复用 `scheduleTtsStream`，通话期间 `setReadAloudBlocked` 屏蔽普通朗读防叠音。
+- **入口**：输入栏在空闲、无草稿、无附件时把发送键替换为通话键（有草稿时不出现，防误触吞字）；酒馆会话横幅另有「语音通话」按钮——**每轮照常经 planTavernTurn 组装**，角色卡人格、世界书激活、宏渲染在电话里全部生效，即「和角色打电话」。
+- **浮层**：呼吸光球随音量起伏、状态文案（聆听/收音/识别/思考/回答/静音/错误）、字幕区显示识别与回答文本；控制排：静音、摄像头开/关、前后摄切换、打断、立即发送、挂断；Esc 挂断、空格打断；摄像头开启时每轮说话抓一帧 768px JPEG 与转写并行上传，随提问发送。
+- **增强（DeepChat 没有的）**：`voiceBargeIn` 插话打断——回答播放期间麦克风持续人声（更高阈值 + 连续 4 帧防回声误触）自动停播转聆听；`voiceSilenceMs` 停顿阈值 400–4000ms 可调；`voiceAutoSend` 关闭时静音不提交、必须按「立即发送」。
+- **设置**：设置 → 通用设置 → 「语音通话」：启用开关、说完自动发送、插话打断、停顿阈值滑杆、通话背景提示词（≤4000 字，留空不追加）。
+- **边界**：需要 HTTPS/安全上下文与麦克风权限；Android WebView 的 getUserMedia 受壳层权限影响（APK 已申请录音权限）；通话走的是当前会话的模型与协议，本地模型同样可通话（TTS 仍走云端或自定义通道）。
+- **验证**：浏览器实测（假麦克风）——通话键出现、浮层挂载进入「正在聆听」、控制排齐全、挂断干净返回；酒馆横幅通话按钮在场；`tsc/lint/1195 测试`全绿。
+
+Android: `deepseek-unrestricted-2.7.68.apk` · versionCode 338 · 140.0 MiB · SHA-256 `66873e0db030389f7073a256cff46f33e953593ddaa9caa3fe1f9ffbc3c3a9e8`
+
 Android: `deepseek-unrestricted-2.7.67.apk` · versionCode 337 · 140.0 MiB · SHA-256 `15eb1ad35808e5329f8d6c001434e69d92da83ebbd23dfcfb849fe9936abc1d0`
 
 Android: `deepseek-unrestricted-2.7.66.apk` · versionCode 336 · 140.0 MiB · SHA-256 `008db8ba6d93a17fe7d53f0c999b0c3404dd14ddf1945e575c956052faa8ae21`

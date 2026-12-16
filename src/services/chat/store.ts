@@ -2380,6 +2380,101 @@ export const sendMessage = (targetSessionId: string | null) => {
   return true
 }
 
+/**
+ * 语音通话提交（2.7.68 移植 DeepChat sendVoicePrompt）：程序化发送，不经过输入框草稿。
+ * 与 sendMessage 同一条落库/流式链路（分支追加、拒答门、persist），差别只有两点：
+ * 文本与附件由通话循环直接给出；请求带 voiceCall 标——本轮 system 追加「通话背景」提示词。
+ * targetSessionId 传 null 时先建一条普通会话（从欢迎页直接开聊的场景）。
+ */
+export const sendVoicePrompt = (
+  targetSessionId: string | null,
+  content: string,
+  files: {
+    id: string
+    serverId: string | null
+    name: string
+    size: number
+    isImage: boolean
+    mimeType: string
+    blob?: Blob
+  }[] = []
+): { sessionId: string; replyId: string } | null => {
+  const text = content.trim()
+  if ((!text && files.length === 0) || get().importingHistory || !get().ready) {
+    return null
+  }
+  let sessionId = targetSessionId
+  if (
+    sessionId !== null &&
+    (deletingSessions.has(sessionId) || getStreamController(sessionId) || !getSession(sessionId))
+  ) {
+    return null
+  }
+  const now = Date.now()
+  if (sessionId === null) {
+    const session: Session = {
+      id: createId(),
+      title: '',
+      createdAt: now,
+      updatedAt: now,
+      messages: [],
+      rootMessageId: null,
+      roleId: activeRole().id,
+    }
+    sessionId = session.id
+    touchSession(session.id)
+    set((state) => ({
+      sessions: [toSessionSummary(session), ...state.sessions],
+      sessionCache: { ...state.sessionCache, [session.id]: session },
+      activeId: session.id,
+    }))
+  }
+  const current = getSession(sessionId)
+  if (!current) {
+    return null
+  }
+  const history = getVisibleMessages(current)
+  const question: UserMessage = {
+    id: createId(),
+    role: 'user',
+    content: text,
+    files: files.map(({ id, serverId, name, size, isImage, mimeType }) => ({
+      id,
+      serverId,
+      ...(isImage ? { imageSizeChecked: true } : {}),
+      name,
+      size,
+      isImage,
+      mimeType,
+    })),
+    createdAt: now,
+  }
+  // 带本地 blob 的附件（通话摄像头帧）登记补传表，与 sendMessage 同一兜底链路
+  const withBlob = files.filter((file) => file.blob)
+  if (withBlob.length > 0) {
+    pendingFiles.set(sessionId, [
+      ...(pendingFiles.get(sessionId) ?? []),
+      ...withBlob.map(({ id, blob }) => ({ id, blob: blob as Blob })),
+    ])
+  }
+  const refused = matchesRefusalKeyword(text)
+  const reply = refused ? createRefusedReply() : createReply()
+  updateSession(sessionId, (session) => ({
+    ...appendBranch(session, history.at(-1)?.id ?? null, [question, reply]),
+    updatedAt: now,
+  }))
+  persist(sessionId)
+  if (!refused) {
+    void streamReply(sessionId, reply, {
+      history,
+      question,
+      newPrompt: true,
+      voiceCall: true,
+    })
+  }
+  return { sessionId, replyId: reply.id }
+}
+
 /** 重新生成当前路径上的回答：在原问题下新增版本，不覆盖旧回答和后续对话。 */
 export const regenerateReply = (sessionId: string, messageId?: string) => {
   if (get().importingHistory || deletingSessions.has(sessionId)) {
@@ -2849,6 +2944,8 @@ type Request = {
   prefix?: AssistantMessage
   /** 仅用户主动发送新提问或编辑提问时为 true，用于触发「随对话更新的标题」 */
   newPrompt?: boolean
+  /** 语音通话轮（2.7.68）：本轮 system 末尾追加「通话背景」自定义提示词 */
+  voiceCall?: boolean
 }
 
 type UploadedFile = { serverId: string; poison: string }
@@ -3898,6 +3995,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         })
         const systemText = [
           washedBaseSystemText,
+          // 语音通话轮（2.7.68，对齐 dsh-Go「通话背景」）：用户自定义的通话提示词紧跟基础人设，
+          // 酒馆会话同样生效——tavern 组装在前，这段只叠加口语化/通话场景约束
+          request.voiceCall ? useSettings.getState().voiceSystemPrompt.trim() : '',
           armorSystemText,
           profileName && profileName !== '我' ? `用户称呼：${profileName}` : '',
           roleText,
@@ -3960,6 +4060,24 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         if (stripDeepseekExtensions) {
           titleRequests.delete(controller)
         }
+        // 自定义联网搜索通道（2.7.68 移植 DeepChat）：官方协议 + 搜索开启 + 通道 custom 时，
+        // 不再声明服务端 deepseek_web_search，改由 streamMessage 注册客户端 web_search 工具，
+        // 模型多轮 tool_use 由用户配置的 HTTP 搜索端点代执行（serverTools 只剩 read_url）
+        const webChannel = useSettings.getState().webSearchChannel
+        const customWebSearch =
+          (initial.search ?? false) &&
+          useSettings.getState().apiProvider !== 'other' &&
+          webChannel.mode === 'custom' &&
+          webChannel.endpoint.trim() !== ''
+            ? {
+                endpoint: webChannel.endpoint,
+                method: webChannel.method,
+                apiKey: webChannel.apiKey,
+                queryParam: webChannel.queryParam,
+                maxResults: webChannel.maxResults,
+                customHeaders: webChannel.customHeaders,
+              }
+            : undefined
         // 工具列表在发出前先定下来：上下文分类要用同一份定义，不能发给模型的和统计的不一致
         // 模型自开的子会话不注入任何 Agent 工具：防止子会话里再开子会话的无限繁殖，
         // 也让子对话保持纯聊天（圆桌接力靠的是消息本身）
@@ -3967,7 +4085,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           localModel || stripDeepseekExtensions || getSession(sessionId)?.spawnedBy
             ? { tools: [] as RequestTools, customInjection: null, forcedToolChoice: false }
             : requestPlan(
-                (initial.search ?? false) && !shouldTakeoverSearch(poisonConfig),
+                (initial.search ?? false) && !shouldTakeoverSearch(poisonConfig) && !customWebSearch,
                 true,
                 initial.model ?? MODEL,
                 customToolConfig
@@ -4221,7 +4339,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
                         : {}),
                     }),
               },
-              controller.signal
+              controller.signal,
+              customWebSearch
             )
         const continuation = createToolContinuation()
         const blockIndexes = new Map<number, number>()
