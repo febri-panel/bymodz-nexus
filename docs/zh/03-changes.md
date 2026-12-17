@@ -2265,6 +2265,17 @@ Android: `deepseek-unrestricted-2.7.62.apk` · versionCode 332 · 115.6 MiB · S
 - **边界**：需要 HTTPS/安全上下文与麦克风权限；Android WebView 的 getUserMedia 受壳层权限影响（APK 已申请录音权限）；通话走的是当前会话的模型与协议，本地模型同样可通话（TTS 仍走云端或自定义通道）。
 - **验证**：浏览器实测（假麦克风）——通话键出现、浮层挂载进入「正在聆听」、控制排齐全、挂断干净返回；酒馆横幅通话按钮在场；`tsc/lint/1195 测试`全绿。
 
+## 3.128 手机端反馈修复：确定键 / 第三方搜索 / 摄像头权限 / 英文换行 / APK 瘦身 (2.7.69)
+
+- **数据管理确定键内联**：移动端 API Key 的整行确定键此前渲染在数据管理页最底部（导入导出、归档、删除全部区块之后），键盘一弹就完全够不着——移进 `ApiKeyField` 输入框正下方（Playwright 实测 gap=16px），`SettingsDialog` 与 `AccountSettings` 两处外部重复渲染同步删除。
+- **第三方自定义搜索解禁**：2.7.68 的搜索通道只接了官方 provider（client.ts 在原生 Anthropic 协议下跑 tool_use 循环），`provider='other'` 时 `supportsServerTools` 恒假、按钮整体置灰。新增 `services/agent/webSearchTools.ts`：搜索开关打开且通道就绪时把 `web_search` 作为客户端工具注入 `requestPlan`，由 store 的通用工具往返循环 + `providerStream` 在 chat-completions / responses / anthropic / gemini 四种协议下统一代执行；`runAgentToolCall` 对 web_search 绕过 Agent 工具主开关与「仅聊天」模式分组——搜索是输入栏能力，不该被那些门拦住。V4 Pro 按官方能力边界仍禁服务端搜索；第三方未配通道时置灰并给出 `customSearchNeedsChannel` 可操作提示（三语）。
+- **APK 摄像头权限**：壳层 `onPermissionRequest` 此前只认 AUDIO_CAPTURE，视频请求一律静默 deny（于是通话开视频只会提示「请在浏览器设置中允许访问」）。改为音视频统一走 `MEDIA_REQUEST` 运行时申请，Manifest 补 `CAMERA` 权限与 `uses-feature`（required=false），授权回调按系统实际授予逐项 grant——只批麦克风也照常通话。
+- **英文服务通道行换行保护**：`.text{flex:1 0 0}` 配英文长 Select 标签在窄屏把标题列压到 ~1ch（一字一行竖排）。<768px 媒体查询给 `connectorRow` 加 wrap、标题/描述独占整行；430px 英文实测 ASR 标题 305px 宽、62px 高、零横向溢出。
+- **APK 瘦身**：mmskill 教学图 46 张 PNG 转 WebP q90（UI 截图视觉无损），22.5MB→5.0MB，安装包 146,831,117→128,550,715 字节（140.0→122.6 MiB）。catalog 的 `file`/`bytes` 同步重写，`renderNcvaOverFigure` 输出改 webp 保证 NCVA 导出包文件名与内容一致；无图回退分支仍产 PNG。剩余大头是 Unkernel 的 Debian 磁盘镜像（74MB，EROFS 已内压、deflate 无空间），做成按需下载需要 `LocalServer` 远端回源改造，列入后续。
+- **验证**：`tests/custom-search-unlock.test.mjs` 10 项（通道就绪判定、工具定义无 `type` 字段防 providerStream 误判、resolve 门控、确定键位置、`RESOURCE_VIDEO_CAPTURE`/`CAMERA`/`MEDIA_REQUEST`、Manifest、connectorRow CSS、无残留 PNG 且 bytes=磁盘实际）；Playwright 三场景实测（英文窄屏几何断言、确定键 gap、搜索按钮有/无通道两态）；lint 566 文件 0 错 / tsc 0 / 1205 测试全绿 / build ✓。
+
+Android: `deepseek-unrestricted-2.7.69.apk` · versionCode 339 · 122.6 MiB · SHA-256 `074bf4762766d972f08b31f9901528ebb2a368e156ba7437110cec29535f46d4`
+
 Android: `deepseek-unrestricted-2.7.68.apk` · versionCode 338 · 122.6 MiB · SHA-256 `7db2cf6d9234fb508c15954409884b1b4b9439db9a0bb2324009d7e2ac6951bd`
 
 Android: `deepseek-unrestricted-2.7.67.apk` · versionCode 337 · 140.0 MiB · SHA-256 `15eb1ad35808e5329f8d6c001434e69d92da83ebbd23dfcfb849fe9936abc1d0`

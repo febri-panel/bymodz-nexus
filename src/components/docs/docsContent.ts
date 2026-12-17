@@ -236,7 +236,7 @@ const zh: DocsDoc = {
           type: 'ul',
           items: [
             '生图配置后模型获得 generate_image 工具（通道启用且填了模型才出现），可要求生成前确认；产物在回复下方内联预览、可下载，原图存本机附件库。',
-            '联网搜索选自定义后，原生 Anthropic 协议下模型多轮 tool_use 自主搜索，界面按内置搜索同样渲染搜索过程与结果；单次提问最多 4 轮。',
+            '联网搜索选自定义后，模型多轮 tool_use 自主搜索（官方 provider 走原生 Anthropic 协议，第三方自定义模型走客户端工具通道），界面按内置搜索同样渲染搜索过程与结果；单次提问最多 4 轮。',
             '语音通话（DeepChat 连续通话 + dsh-Go 通话参数）：输入栏空闲无草稿时发送键变为通话键，全屏浮层呼吸光球随音量起伏，说话自动收音、停顿自动发送、回答按句边合成边播，可打断、可开摄像头（画面帧随每轮提问发送）、静音、立即发送、挂断。',
             '语音通话 × 酒馆：酒馆会话横幅专属「语音通话」按钮，每轮照常经角色卡 + 世界书 + 宏组装，角色的说话风格在电话里延续。',
             '设置 → 通用设置 → 「语音通话」：启用开关、通话背景提示词（称呼、口语化、长度约束、角色补充设定）、说完自动发送、插话打断、停顿多久算说完。',
@@ -1448,7 +1448,7 @@ const en: DocsDoc = {
           type: 'ul',
           items: [
             'Once image generation is configured the model gains a generate_image tool (it only appears when the channel is enabled with a model), optionally asking before generating; results preview inline under the reply and download as real files, originals kept in the local attachment store.',
-            'With custom web search on, the native Anthropic protocol lets the model run multi-round tool_use searches rendered exactly like the built-in ones; up to 4 rounds per prompt.',
+            'With custom web search on, the model runs multi-round tool_use searches (native Anthropic protocol on the official provider, a client-tool channel for third-party models) rendered exactly like the built-in ones; up to 4 rounds per prompt.',
             'Voice calls (DeepChat’s continuous call + dsh-Go call settings): when the composer is idle with no draft the send button becomes a call button — a full-screen overlay with a breathing orb, auto VAD, sentence-by-sentence streaming TTS, plus interrupt, camera (a frame rides each turn), mute, send-now and hang-up.',
             'Voice call × tavern: the tavern chat bar has its own “Voice call” button; every turn still assembles through the character card, world books and macros, so the character keeps its voice on the phone.',
             'Settings → General → “Voice call”: enable, a call-background prompt (address, spoken style, length limits, extra character notes), auto-send, barge-in and the silence threshold.',

@@ -386,7 +386,7 @@ export const zhTW: Record<keyof typeof zh, string> = {
   channelAsrDesc: '跟隨主服務時用 DeepSeek /v1/tools/asr；自訂走 OpenAI 相容 /audio/transcriptions',
   channelTtsDesc: '跟隨主服務時用 DeepSeek /v1/tools/tts；自訂走 OpenAI 相容 /audio/speech，朗讀與語音通話共用',
   channelImageGenDesc: '開啟並填寫模型後，模型獲得 generate_image 工具（/images 或 Responses 協定）',
-  channelWebSearchDesc: '自訂後原生 Anthropic 協定下模型多輪自主搜尋，可接 SearXNG / Tavily / Serper 等',
+  channelWebSearchDesc: '自訂後模型多輪自主搜尋（官方走原生協定，第三方模型走用戶端工具），可接 SearXNG / Tavily / Serper 等',
   channelRequireConfirmDesc: '開啟後每次生圖前彈出確認；關閉則模型直接生成',
   voiceCallEnabledDesc: '輸入欄空閒時出現通話鍵，酒館會話橫幅另有通話入口；關閉後全部隱藏',
   voiceAutoSendDesc: '偵測到停頓達到下方閾值即自動傳送；關閉後需按「立即傳送」',
@@ -3280,6 +3280,13 @@ export const zhTW: Record<keyof typeof zh, string> = {
   changelogV2761Title: 'v2.7.61 · 2026-12',
   changelogV2761Import:
     '設定 → 資料管理 → 匯入歷史對話（覆蓋匯入與追加合併）的確認框新增「匯入選項」：① 編輯過提問或重新生成過回答的對話，可選擇匯入全部分支（預設，匯入後可切換查看各版本）或只匯入目前顯示的分支；② 可只匯入最近更新的若干個對話，留空表示全部，未匯入的對話數會在結果中註明；③ 可限制單個對話最多保留的訊息數，留空表示不限制，超出時保留最近的訊息並從一條完整的提問開始。分支開關預設開啟（匯入全部分支），另外兩項預設留空；不改動時匯入結果與之前一致。',
+  changelogV2769Title: 'v2.7.69 · 2026-12',
+  changelogV2769MobileUx:
+    '手機端回饋修復三連：① 設定 → 資料管理的自訂模型「確定」鍵不再藏在頁面最底部——整行確定鍵移到 API Key 輸入框正下方（實測距輸入框 16px），鍵盤彈起也能一眼看到；介面網址與模型 ID 兩行本就帶行內確定，另支援回车儲存。② 英語介面下模型頁「服務通道」標題不再被模式選擇器壓成一字一行的直排——窄螢幕（<768px）標題與描述獨佔一行、選擇器落第二行，零橫向溢出。③ APK 語音通話開啟攝影機改為直接彈系統授權：殼層此前只放行麥克風、視訊請求一律靜默拒絕（所以才提示你去瀏覽器設定裡弄），現在麥克風與攝影機統一申請、按實際授予逐項放行，CAMERA 權限已入清單。',
+  changelogV2769SearchUnlock:
+    '第三方自訂模型解禁智慧搜尋：此前聯網搜尋通道只對官方 DeepSeek 生效（原生 Anthropic 協定下跑 tool_use 迴圈），供應商切「其他」時按鈕整體置灰——配好的 SearXNG / Tavily 端點完全用不上。現在搜尋開關開啟且通道就緒時，web_search 作為用戶端工具注入請求，四種協定（chat-completions / responses / anthropic / gemini）由既有工具往返迴圈統一代執行，與瀏覽器 Agent 工具總開關、僅聊天模式全部解耦——搜尋是輸入欄能力，不該被那些門攔住。DeepSeek V4 Pro 按官方能力邊界仍禁用服務端搜尋；第三方未配通道時按鈕置灰並給出可操作提示（去設定 → 模型 → 服務通道配置）。',
+  changelogV2769ApkSlim:
+    'APK 體積最佳化：實驗台 mmskill 教學圖 46 張 PNG 轉 WebP q90（UI 截圖視覺無損），22.5MB→5.0MB，安裝包 140.0 MiB→122.6 MiB；NCVA 匯出包與便簽渲染管線同步改為 WebP，目錄 bytes 元資料對齊磁碟實際大小，迴歸測試鎖死「無殘留 PNG」。剩餘大頭是 Unkernel 的 Debian 磁碟映像（74MB，EROFS 已內壓，deflate 無空間），做成按需下載需要部署站回源鏈路，列入後續。',
   changelogV2768Title: 'v2.7.68 · 2026-12',
   changelogV2768Channels:
     '服務通道移植（DeepChat）：語音識別、語音合成、圖片生成、聯網搜尋四項子能力現在各自可「跟隨主服務」或指向自訂通道——入口在設定 → 模型 →「服務通道」。TTS/ASR 走 OpenAI 相容 /audio/speech、/audio/transcriptions（填 Base URL + 金鑰 + 模型，金鑰留空複用主 Key）；生圖支援 /images/generations（圖生圖走 /images/edits）與 Responses image_generation 兩種協定、自動回退，配置後模型獲得 generate_image 工具（可選「生成前確認」），產物在回覆下方直接預覽下載；聯網搜尋可接任意 HTTP 搜尋服務（SearXNG / Tavily / Serper / 自建聚合皆可，GET/POST、參數名、{query} 佔位、回傳形態寬容歸一），開啟後原生 Anthropic 協定下模型多輪 tool_use 自主搜尋，介面依搜尋過程與結果照常渲染。通道配置隨設定匯出/匯入遷移，金鑰只存本機。',
