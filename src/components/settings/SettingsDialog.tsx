@@ -238,7 +238,7 @@ import {
 } from '../../services/promptPresets.js'
 import { resetAllSettings } from '../../services/resetAll.js'
 import paramStyles from './ParamControls.module.css'
-import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
+import { ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import {
   closeSettings,
   setSettingsSection,
@@ -682,7 +682,6 @@ const SettingsContent = () => {
                   </Button>
                 }
               />
-              {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
                   </>
     )
   }

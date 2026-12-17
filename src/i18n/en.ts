@@ -1643,6 +1643,8 @@ export const en = {
   search: 'Search',
   serverToolsUnsupported:
     'DeepSeek V4 Pro does not support server-side web search, link reading or cloud-generated titles; switch to DeepSeek Flash for web access.',
+  customSearchNeedsChannel:
+    'This model has no built-in web search. Choose “Custom” under Settings → Model → Service channels → Web search and set a search endpoint to enable Smart search.',
   uploadFile: 'Upload files',
   chatInputStopButtonTooltip: 'Stop',
   uploadMaxMBSize: 'File exceeds the size limit ({size} MB). Please adjust and try again.',

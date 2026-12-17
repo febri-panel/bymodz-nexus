@@ -103,8 +103,20 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
   const model = useSettings((state) => state.model)
-  // V4 Pro 没有服务端联网工具：联网开关置灰并提示改用 Flash
-  const searchAvailable = supportsServerTools(model)
+  const apiProvider = useSettings((state) => state.apiProvider)
+  const webSearchChannel = useSettings((state) => state.webSearchChannel)
+  // 联网搜索可用性（2.7.68 反馈修复）：
+  // - 官方 DeepSeek 且非 V4 Pro：服务端搜索可用；
+  // - 第三方自定义模型（provider='other'）：配好自定义搜索通道即可用（客户端工具代执行）；
+  // - V4 Pro 无服务端搜索、第三方未配通道：置灰。
+  const customSearchOn =
+    apiProvider === 'other' &&
+    webSearchChannel.mode === 'custom' &&
+    webSearchChannel.endpoint.trim() !== ''
+  const searchAvailable = supportsServerTools(model) || customSearchOn
+  // 置灰时的提示文案：第三方缺通道 vs V4 Pro 缺服务端能力，分别给可操作指引
+  const searchUnavailableKey =
+    apiProvider === 'other' ? 'customSearchNeedsChannel' : 'serverToolsUnsupported'
   const autoJailbreak = useSettings((state) => state.autoJailbreak)
   // issue #19：输入栏按钮可见性 + 提示词片段
   const composerButtons = useSettings((state) => state.composerButtons)
@@ -442,7 +454,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       ) : null}
       {composerButtons.search ? (
         <Tooltip
-          content={searchAvailable ? t('deactivatedSearchTooltip') : t('serverToolsUnsupported')}
+          content={searchAvailable ? t('deactivatedSearchTooltip') : t(searchUnavailableKey)}
         >
           <button
             type="button"
@@ -456,7 +468,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             data-unavailable={!searchAvailable || undefined}
             onClick={() => {
               if (!searchAvailable) {
-                showToast({ key: 'serverToolsUnsupported' })
+                showToast({ key: searchUnavailableKey })
                 return
               }
               setSearch(!search)

@@ -1534,6 +1534,8 @@ export const zh = {
   search: '智能搜索',
   serverToolsUnsupported:
     'DeepSeek V4 Pro 不支持服务端联网搜索、链接阅读与联网标题生成；需要联网请切换到 DeepSeek Flash。',
+  customSearchNeedsChannel:
+    '该模型没有内置联网搜索；请在「设置 → 模型 → 服务通道 → 联网搜索」选择「自定义」并填写搜索端点，配置后即可使用智能搜索。',
   uploadFile: '上传文件',
   chatInputStopButtonTooltip: '停止生成',
   uploadMaxMBSize: '单个文件大小超过限制（{size}MB），请调整后重试',

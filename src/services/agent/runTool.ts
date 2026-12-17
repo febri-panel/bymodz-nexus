@@ -3,6 +3,7 @@ import { modePolicy } from '../chat/mode.js'
 import { resolveToolApproval, requestToolApproval, type ApprovalDecision } from './approval.js'
 import { MCP_TOOL_PREFIX, mcpToolFallback } from './mcp/store.js'
 import { agentToolById, type AgentTool, type ToolContext } from './tools.js'
+import { WEB_SEARCH_TOOL_ID, resolveWebSearchTool } from './webSearchTools.js'
 import type { ChatToolCall } from './types.js'
 import { armorEnabled, armorToolGate } from '../armor/runtime.js'
 
@@ -65,7 +66,9 @@ export const createToolCall = (id: string, name: string, input: unknown): ChatTo
  * 执行时回「服务器未连接」的错误文本，而不是笼统的「未知工具」。
  */
 const resolveTool = (name: string): AgentTool | undefined =>
-  agentToolById(name) ?? (name.startsWith(MCP_TOOL_PREFIX) ? mcpToolFallback(name) : undefined)
+  agentToolById(name) ??
+  resolveWebSearchTool(name) ??
+  (name.startsWith(MCP_TOOL_PREFIX) ? mcpToolFallback(name) : undefined)
 
 export const runAgentToolCall = async (
   call: ChatToolCall,
@@ -86,8 +89,10 @@ export const runAgentToolCall = async (
   if (!tool) {
     return { ...call, status: 'error', content: `未知工具：${call.name}`, endedAt: Date.now() }
   }
-  // 开关关闭的工具不下发，但模型可能凭历史记忆调用它：这里再拦一次
-  if (!isAgentToolEnabled(tool.id)) {
+  // 开关关闭的工具不下发，但模型可能凭历史记忆调用它：这里再拦一次。
+  // web_search 例外：它由「搜索开关 + 通道就绪」控制（见 requestPlan 注入），
+  // 不受 Agent 工具主开关限制，否则第三方模型的自定义搜索会被误杀。
+  if (tool.id !== WEB_SEARCH_TOOL_ID && !isAgentToolEnabled(tool.id)) {
     return {
       ...call,
       status: 'error',
@@ -96,8 +101,10 @@ export const runAgentToolCall = async (
     }
   }
 
-  // 聊天模式也会拦一次：模型可能凭历史记忆调用上一轮还能用的工具
-  if (!modeAllowsTool(tool.id)) {
+  // 聊天模式也会拦一次：模型可能凭历史记忆调用上一轮还能用的工具。
+  // web_search 例外：搜索是核心能力，仅聊天模式（groups 为空）也要能用
+  // （与 DeepSeek 服务端搜索在仅聊天模式可用保持一致）。
+  if (tool.id !== WEB_SEARCH_TOOL_ID && !modeAllowsTool(tool.id)) {
     return {
       ...call,
       status: 'error',

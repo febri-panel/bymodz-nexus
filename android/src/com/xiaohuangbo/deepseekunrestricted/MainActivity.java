@@ -33,15 +33,18 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 public final class MainActivity extends Activity {
     private static final int PORT = 18765;
     private static final String APP_AUTHORITY = "127.0.0.1:" + PORT;
     private static final String APP_ORIGIN = "http://" + APP_AUTHORITY;
     private static final int FILE_CHOOSER_REQUEST = 1001;
-    private static final int MIC_REQUEST = 1002;
     private static final int CAPTURE_REQUEST = 1003;
+    /** WebView 媒体权限统一请求码：麦克风 / 摄像头 / 两者同时申请都走这里（2.7.68 反馈修复） */
+    private static final int MEDIA_REQUEST = 1004;
 
     private WebView webView;
     private LocalServer server;
@@ -49,6 +52,9 @@ public final class MainActivity extends Activity {
     private Uri captureOutputUri;
     private PermissionRequest pendingPermission;
     private boolean awaitingMicPermission;
+    /** 挂起的 WebView 媒体请求想要哪些资源：授权回调按实际授予情况 grant 子集 */
+    private boolean pendingWantsAudio;
+    private boolean pendingWantsVideo;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -223,33 +229,58 @@ public final class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
                 boolean wantsAudio = false;
+                boolean wantsVideo = false;
                 for (String resource : request.getResources()) {
                     if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
                         wantsAudio = true;
-                        break;
+                    } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                        wantsVideo = true;
                     }
                 }
-                if (!isAppOrigin(request.getOrigin()) || !wantsAudio || awaitingMicPermission) {
+                if (!isAppOrigin(request.getOrigin())
+                    || (!wantsAudio && !wantsVideo)
+                    || awaitingMicPermission) {
                     request.deny();
                     return;
                 }
-                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                    == PackageManager.PERMISSION_GRANTED) {
-                    request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                // 2.7.68 反馈修复：通话里打开摄像头时直接弹系统授权，
+                // 不再因为只处理麦克风而把视频请求静默 deny（用户被迫去浏览器设置里找）
+                boolean needMic = wantsAudio && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                    != PackageManager.PERMISSION_GRANTED;
+                boolean needCam = wantsVideo && checkSelfPermission(Manifest.permission.CAMERA)
+                    != PackageManager.PERMISSION_GRANTED;
+                if (!needMic && !needCam) {
+                    List<String> immediate = new ArrayList<String>();
+                    if (wantsAudio) {
+                        immediate.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+                    }
+                    if (wantsVideo) {
+                        immediate.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                    }
+                    request.grant(immediate.toArray(new String[0]));
                     return;
                 }
                 pendingPermission = request;
+                pendingWantsAudio = wantsAudio;
+                pendingWantsVideo = wantsVideo;
                 awaitingMicPermission = true;
-                requestPermissions(
-                    new String[] { Manifest.permission.RECORD_AUDIO },
-                    MIC_REQUEST
-                );
+                List<String> ask = new ArrayList<String>();
+                if (needMic) {
+                    ask.add(Manifest.permission.RECORD_AUDIO);
+                }
+                if (needCam) {
+                    ask.add(Manifest.permission.CAMERA);
+                }
+                requestPermissions(ask.toArray(new String[0]), MEDIA_REQUEST);
             }
 
             @Override
             public void onPermissionRequestCanceled(PermissionRequest request) {
                 if (pendingPermission == request) {
                     pendingPermission = null;
+                    pendingWantsAudio = false;
+                    pendingWantsVideo = false;
+                    awaitingMicPermission = false;
                 }
             }
         });
@@ -562,17 +593,31 @@ public final class MainActivity extends Activity {
         String[] permissions,
         int[] grantResults
     ) {
-        if (requestCode == MIC_REQUEST) {
+        if (requestCode == MEDIA_REQUEST) {
             PermissionRequest request = pendingPermission;
+            boolean wantsAudio = pendingWantsAudio;
+            boolean wantsVideo = pendingWantsVideo;
             pendingPermission = null;
+            pendingWantsAudio = false;
+            pendingWantsVideo = false;
             awaitingMicPermission = false;
             if (request == null) {
                 return;
             }
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
-            } else {
+            // 按系统授权的真实结果逐项 grant：麦克风与摄像头可能只批了一个
+            List<String> granted = new ArrayList<String>();
+            if (wantsAudio && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED) {
+                granted.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+            }
+            if (wantsVideo && checkSelfPermission(Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+                granted.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+            }
+            if (granted.isEmpty()) {
                 request.deny();
+            } else {
+                request.grant(granted.toArray(new String[0]));
             }
             return;
         }

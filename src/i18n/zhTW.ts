@@ -1536,6 +1536,8 @@ export const zhTW: Record<keyof typeof zh, string> = {
   search: '智慧搜尋',
   serverToolsUnsupported:
     'DeepSeek V4 Pro 不支援伺服器端聯網搜尋、連結閱讀與聯網標題生成；需要聯網請切換到 DeepSeek Flash。',
+  customSearchNeedsChannel:
+    '該模型沒有內建聯網搜尋；請在「設定 → 模型 → 服務通道 → 聯網搜尋」選擇「自訂」並填寫搜尋端點，配置後即可使用智慧搜尋。',
   uploadFile: '上傳檔案',
   chatInputStopButtonTooltip: '停止生成',
   uploadMaxMBSize: '單個檔案大小超過限制（{size}MB），請調整後重試',

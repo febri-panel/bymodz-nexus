@@ -1,9 +1,8 @@
 import { useSettings } from '../../services/settings.js'
-import { useIsMobile } from '../../app/viewport.js'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
-import { ApiKeyField, ApiKeyConfirm, useApiKeyEditor } from './ApiKeyField.js'
+import { ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { setSettingsSection } from './settingsDialogState.js'
 import { fetchBalance, type AccountBalance } from '../../services/api/balance.js'
 import { ApiError } from '../../services/api/client.js'
@@ -19,7 +18,6 @@ import styles from './AccountSettings.module.css'
  */
 export const AccountSettings = ({ editor }: { editor: ReturnType<typeof useApiKeyEditor> }) => {
   const t = useTranslate()
-  const isMobile = useIsMobile()
   const provider = useSettings((state) => state.apiProvider)
   useEffect(() => {
     pending.current?.abort()
@@ -94,7 +92,6 @@ export const AccountSettings = ({ editor }: { editor: ReturnType<typeof useApiKe
   return (
     <div className={styles.wrap}>
       <ApiKeyField editor={editor} />
-      {isMobile ? <ApiKeyConfirm editor={editor} /> : null}
       <section className={styles.card}>
         <div className={styles.head}>
           <div>

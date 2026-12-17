@@ -300,6 +300,9 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
             </div>
           )}
           {showInput && form.error ? <div className={styles.error}>{form.error}</div> : null}
+          {/* 移动端整行确定键紧跟输入框：之前挂在数据管理页最底部，
+              键盘一挡就找不到（2.7.68 反馈修复） */}
+          {isMobile ? <ApiKeyConfirm editor={editor} /> : null}
         </div>
       </div>
       {provider === 'other' ? (

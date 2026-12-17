@@ -359,6 +359,16 @@
     flex-wrap: wrap;
   }
 
+  /* 服务通道行头（2.7.68 反馈修复）：英文长标题 + 模式 Select 在窄屏
+     会把标题列压成一字一行，这里让标题/描述独占一行、Select 落第二行 */
+  .connectorRow {
+    flex-wrap: wrap;
+  }
+
+  .connectorRow .text {
+    flex: 1 1 100%;
+  }
+
   .text {
     flex: 1 1 180px;
     padding-right: 0;
@@ -482,9 +492,9 @@
 .mobileConfirm {
   display: block;
   flex-shrink: 0;
-  width: calc(100% - 16px);
+  width: 100%;
   height: 52px;
-  margin: 16px 8px 0;
+  margin: 8px 0 0;
   border: none;
   border-radius: 100px;
   background-color: var(--dsw-alias-button-primary-fill);

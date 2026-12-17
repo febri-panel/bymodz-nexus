@@ -115,6 +115,11 @@ import {
 } from '../agent/agentToolSettings.js'
 import { CUSTOM_INJECTION_TOOL_ID } from '../agent/tools.js'
 import {
+  WEB_SEARCH_TOOL_ID,
+  customSearchReady,
+  webSearchToolDefinition,
+} from '../agent/webSearchTools.js'
+import {
   customHistoryEnabled,
   customHistoryPlan,
   customInjectionDefinition,
@@ -314,6 +319,18 @@ const requestPlan = (
   const forced = customActive && config.forceToolChoice
   // V4 Pro 不支持服务端联网工具；带任一服务端工具会被 API 直接拒绝
   const tools: RequestTools = forced ? [] : supportsServerTools(model) ? serverTools(search) : []
+  // 第三方自定义模型（provider='other'）没有 DeepSeek 服务端搜索，但用户配好的
+  // 自定义搜索通道可走客户端工具代执行（2.7.68 反馈修复）：搜索开关打开且通道
+  // 就绪时注入 web_search，不受 Agent 工具主开关与聊天模式分组限制。
+  if (
+    search &&
+    !forced &&
+    useSettings.getState().apiProvider === 'other' &&
+    customSearchReady() &&
+    !tools.some((tool) => tool.name === WEB_SEARCH_TOOL_ID)
+  ) {
+    tools.push(webSearchToolDefinition())
+  }
   if (!allowAgentTools) {
     return { tools, customInjection: null, forcedToolChoice: false }
   }
