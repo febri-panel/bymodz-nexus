@@ -164,8 +164,11 @@ test('mmskill：public 目录无残留 PNG，bytes 字段为磁盘实际大小',
     const out = []
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = new URL(e.name + (e.isDirectory() ? '/' : ''), dir)
-      if (e.isDirectory()) out.push(...walk(p))
-      else out.push(p)
+      if (e.isDirectory()) {
+        out.push(...walk(p))
+      } else {
+        out.push(p)
+      }
     }
     return out
   }
@@ -177,8 +180,11 @@ test('mmskill：public 目录无残留 PNG，bytes 字段为磁盘实际大小',
   const attackBefore = (pos) => {
     let cur = null
     for (const [ipos, iid] of idMarks) {
-      if (ipos < pos) cur = iid
-      else break
+      if (ipos < pos) {
+        cur = iid
+      } else {
+        break
+      }
     }
     return cur
   }
