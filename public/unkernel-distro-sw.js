@@ -56,7 +56,26 @@ async function getFull(url) {
     buffers.set(url, buf)
     return buf
   }
-  const response = await fetch(url, { cache: 'force-cache' })
+  const filename = new URL(url).pathname.split('/').pop()
+
+const releaseFiles = {
+  'alpine-562fe5903b78ff62.erofs':
+    'https://github.com/febri-panel/bymodz-nexus/releases/download/v1.0.0/alpine-562fe5903b78ff62.erofs',
+
+  'debian-15c80aff5089bf6c.erofs':
+    'https://github.com/febri-panel/bymodz-nexus/releases/download/v1.0.0/debian-15c80aff5089bf6c.erofs'
+}
+
+const releaseUrl = releaseFiles[filename]
+
+if (!releaseUrl) {
+  throw new Error('Unknown Linux image: ' + filename)
+}
+
+const response = await fetch(releaseUrl, {
+  mode: 'cors',
+  cache: 'force-cache'
+})
   if (!response.ok) {
     throw new Error('HTTP ' + response.status)
   }
